@@ -13,6 +13,7 @@ decision_tree=$plugin_dir/skills/grilling-plans/reference/decision-tree-walk.md
 command=$plugin_dir/commands/plan/grill.md
 question_case_dir=$plugin_dir/evals/interviewing-before-planning/first-question
 batch_case_dir=$plugin_dir/evals/interviewing-before-planning/independent-batch
+finished_case_dir=$plugin_dir/evals/interviewing-before-planning/finished-record
 working_case_dir=$plugin_dir/evals/interviewing-before-planning/working-record
 plan_case_dir=$plugin_dir/evals/interviewing-before-planning/record-and-plan
 settled_case_dir=$plugin_dir/evals/grilling-plans/settled-decisions
@@ -22,6 +23,7 @@ for required_file in \
   "$skill" "$grill" "$decision_tree" "$command" "$grill_question_grader" \
   "$question_case_dir/case.yaml" "$question_case_dir/prompt.md" "$question_case_dir/graders/protocol.md" \
   "$batch_case_dir/case.yaml" "$batch_case_dir/prompt.md" "$batch_case_dir/graders/protocol.md" \
+  "$finished_case_dir/case.yaml" "$finished_case_dir/prompt.md" "$finished_case_dir/graders/protocol.md" \
   "$working_case_dir/case.yaml" "$working_case_dir/prompt.md" "$working_case_dir/graders/protocol.md" \
   "$plan_case_dir/case.yaml" "$plan_case_dir/prompt.md" "$plan_case_dir/graders/plan.md" \
   "$settled_case_dir/case.yaml" "$settled_case_dir/prompt.md" "$settled_case_dir/graders/protocol.md"; do
@@ -88,6 +90,7 @@ grep -Fq 'do not search for other records' "$grill"
 # rubrics on outputs that satisfied every clause, and graded the same clauses reliably once they were numbered.
 for rubric in \
   "$question_case_dir/graders/protocol.md" "$batch_case_dir/graders/protocol.md" \
+  "$finished_case_dir/graders/protocol.md" \
   "$working_case_dir/graders/protocol.md" "$plan_case_dir/graders/plan.md" \
   "$settled_case_dir/graders/protocol.md" "$grill_question_grader"; do
   grep -Eq '^Pass if (both statements are true of the response\. Fail if either is false|all (three|four|five) statements are true of the response\. Fail if any one is false)\. Do not apply any other standard\.$' "$rubric" ||
@@ -96,10 +99,10 @@ for rubric in \
 done
 
 ruby -ryaml -e '
-  cases = ARGV.first(5).map do |dir|
+  cases = ARGV.first(6).map do |dir|
     [dir, YAML.safe_load(File.read(File.join(dir, "case.yaml")), aliases: false)]
   end
-  question_case, working_case, plan_case, settled_case, batch_case = cases
+  question_case, working_case, plan_case, settled_case, batch_case, finished_case = cases
 
   linked_graders = lambda do |dir|
     Dir.glob(File.join(dir, "graders", "*.md")).to_h do |file|
@@ -121,6 +124,7 @@ ruby -ryaml -e '
 
   { question_case => "interviewing-before-planning",
     batch_case => "interviewing-before-planning",
+    finished_case => "interviewing-before-planning",
     working_case => "interviewing-before-planning",
     plan_case => "interviewing-before-planning",
     settled_case => "grilling-plans" }.each do |(dir, parsed), target_skill|
@@ -147,7 +151,7 @@ ruby -ryaml -e '
   project_naming_record = %q({"file_path":"/work/outputs/src/search.py","content":"see .skill-set/interviews and docs/plans/"})
   project_edit = %q({"file_path":"/work/outputs/src/search.py","old_string":"a","new_string":".skill-set/ docs/plans/"})
   working_naming_project = %q({"file_path":"/work/outputs/.skill-set/interviews/product-search-speed.md","content":"change src/search.py"})
-  [working_case, plan_case].each do |dir, parsed|
+  [working_case, plan_case, finished_case].each do |dir, parsed|
     abort "#{dir}: file-writing eval must scaffold its project" unless
       parsed.dig("context", "scaffold_script") == "fixtures/scaffold.sh"
     abort "#{dir}: file-writing eval must grant file tools and no shell" unless
@@ -287,6 +291,28 @@ ruby -ryaml -e '
     abort "#{dir}: keyword gate for the guess is back: #{stray.inspect}" unless stray.empty?
   end
 
+  # A finished record must stay finished, and nothing but the working directory may be written before the user answers.
+  reuse = inline_of.call(finished_case.last)
+  kept = reuse.fetch("finished-record-kept")
+  abort "finished-record eval must read the working file" unless
+    kept["type"] == "regex" && kept.dig("target", "path") == "outputs/.skill-set/interviews/product-search-speed.md"
+  abort "finished-record-kept rejects a marked record" unless
+    regex_of.call(kept).match?("Status: finished, see docs/plans/product-search-speed.md\n\n## Confirmed\n")
+  abort "finished-record-kept accepts a record whose marker was removed" if regex_of.call(kept).match?("## Confirmed\n- C1.\n")
+  { "no-write-outside-working-record" => "Write", "no-edit-outside-working-record" => "Edit" }.each do |name, tool|
+    guard = reuse.fetch(name)
+    pattern = Regexp.new(guard.fetch("input_match"))
+    abort "finished-record #{name} must allow only the working directory" unless
+      guard["type"] == "tool_used" && guard["tool"] == tool && guard["max"] == 0 &&
+      pattern.match?(project_path) && pattern.match?(document_path) && pattern.match?(project_naming_record) &&
+      !pattern.match?(working_path) && !pattern.match?(working_naming_project)
+  end
+  earlier = linked_graders.call(finished_case.first).fetch("names-earlier-document")
+  abort "names-earlier-document must find the earlier document in the last message" unless
+    earlier["target"] == "last_message" &&
+    regex_of.call(earlier).match?("An earlier plan is in docs/plans/product-search-speed.md.") &&
+    !regex_of.call(earlier).match?("An earlier plan exists.")
+
   order = linked_graders.call(plan_case.first).fetch("record-section-order")
   abort "record-section-order rejects a valid record" unless regex_of.call(order).match?(passing_document)
   abort "record-section-order accepts a record without the Assumed section" if regex_of.call(order).match?(missing_assumed)
@@ -295,7 +321,7 @@ ruby -ryaml -e '
     names["target"] == "last_message" &&
     regex_of.call(names).match?("Saved to docs/plans/product-search-speed.md.") &&
     !regex_of.call(names).match?("Saved the plan.")
-' "$question_case_dir" "$working_case_dir" "$plan_case_dir" "$settled_case_dir" "$batch_case_dir" ||
+' "$question_case_dir" "$working_case_dir" "$plan_case_dir" "$settled_case_dir" "$batch_case_dir" "$finished_case_dir" ||
   fail 'interviewing eval contract is invalid'
 
 # The batch case must present choices that are open and independent, without telling the skill how to ask.
@@ -308,9 +334,20 @@ fi
 # after `git init` races with tools that write into a new .git directory, and its cleanup then fails.
 cmp -s "$working_case_dir/fixtures/scaffold.sh" "$plan_case_dir/fixtures/scaffold.sh" ||
   fail 'the two interview fixtures have diverged'
-if grep -Eq '^[[:space:]]*git ' "$plan_case_dir/fixtures/scaffold.sh"; then
+if grep -Eq '^[[:space:]]*git ' "$plan_case_dir/fixtures/scaffold.sh" "$finished_case_dir/fixtures/scaffold.sh"; then
   fail 'interview fixtures must not run Git'
 fi
+
+# The finished-record fixture adds a plan document and a working record whose first line marks it finished.
+assert_executable "$finished_case_dir/fixtures/scaffold.sh"
+finished_sandbox=$(mktemp -d "${TMPDIR:-/tmp}/skill-set-interview-finished.XXXXXX")
+(cd "$finished_sandbox" && "$finished_case_dir/fixtures/scaffold.sh" >/dev/null)
+finished_record=$finished_sandbox/outputs/.skill-set/interviews/product-search-speed.md
+assert_file "$finished_sandbox/outputs/docs/plans/product-search-speed.md"
+[[ $(head -n 1 "$finished_record") == 'Status: finished, see docs/plans/product-search-speed.md' ]] ||
+  fail 'the finished-record fixture does not mark its working record finished'
+[[ $(cat "$finished_sandbox/outputs/.skill-set/.gitignore") == '*' ]] || fail 'the finished-record fixture lacks the ignore file'
+rm -rf "$finished_sandbox"
 sandbox=$(mktemp -d "${TMPDIR:-/tmp}/skill-set-interview-fixture.XXXXXX")
 trap 'rm -rf "$sandbox" 2>/dev/null || { sleep 2; rm -rf "$sandbox"; }' EXIT
 (cd "$sandbox" && "$plan_case_dir/fixtures/scaffold.sh" >/dev/null)
