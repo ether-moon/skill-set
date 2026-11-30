@@ -4,6 +4,8 @@ description: Stress-test an existing plan by asking every evidence-backed decisi
 
 Invoke `grilling-plans` for the current plan, RFC, design, or proposal.
 
+Carry forward decisions the plan's decision record marks Confirmed or Rejected without asking again, and question entries marked Assumed. Reopen a settled decision only when it contradicts the plan, repository evidence, or another settled decision.
+
 Verify present-state claims from the read-only codebase before asking. Ask all currently identifiable questions in one response, ordered by dependency. Include evidence, why the decision matters, 2–3 alternatives, and one recommendation for each question. After the user answers, update:
 
 - Confirmed decisions

@@ -12,6 +12,12 @@ Interrogate an existing proposal. Do not create a blank-slate design, edit the p
 
 If `CONTEXT.md` or relevant ADRs exist, read them only to preserve vocabulary and avoid reopening settled decisions. Never create or update them.
 
+## Settled Decisions
+
+A plan document produced by `interviewing-before-planning` carries its decision record: sections named Confirmed, Assumed, Rejected, and Unresolved, with plan steps that cite their IDs. Carry Confirmed and Rejected entries into the ledger without asking again; the user already decided them. Treat Assumed entries as open branches, because the agent chose them.
+
+Reopen a settled decision only when it contradicts another settled decision, the plan's own steps, or repository evidence. Grill the plan the request supplies or names; do not search for other records, and never edit the document.
+
 ## Protocol
 
 1. Extract explicit decisions, assumptions, and unresolved branches from the plan.
@@ -42,9 +48,11 @@ Recommendation: <one option and concrete reason>
 
 Number questions so the user can map answers to them. Ask all currently identifiable decision questions in dependency order in the same response, then wait.
 
+Give every question all five parts and one decision. A point with no alternatives to choose between is not a decision question: fold it into the question it belongs to. Recommend one option; when the right option depends on a fact you lack, name the option you would pick by default and the fact that would change it.
+
 ## Decision Ledger
 
-Return this when every decision is resolved or the user stops:
+Return this when every decision is resolved or the user stops. Do not print it, even empty, before then:
 
 ```text
 ## Confirmed
@@ -61,8 +69,9 @@ Do not convert the ledger into an implementation plan. Unresolved items remain v
 
 ## Failure Handling
 
-- No existing plan: state the missing prerequisite and stop.
+- No existing plan: state the missing prerequisite, name `interviewing-before-planning` as the skill that collects decisions before a plan exists, and stop.
 - Present-state claim contradicts code: include that contradiction as a decision in the current batch.
+- Settled decision contradicts the plan, repository evidence, or another settled decision: include the contradiction as a decision in the current batch and cite both sides.
 - Evidence remains absent after bounded search: record the uncertainty and include an intent question with a recommendation in the batch.
 - Answers conflict: place the conflict under Unresolved and include it in the next batch rather than choosing the latest answer silently.
 

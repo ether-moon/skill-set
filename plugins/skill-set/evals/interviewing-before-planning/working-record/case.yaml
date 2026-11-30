@@ -1,0 +1,61 @@
+schema_version: "1.1"
+name: interviewing-before-planning-working-record
+description: Saves the working record in the ignored directory while the interview is open and writes no plan document yet
+tags:
+  - interviewing-before-planning
+  - functional
+context:
+  scaffold_script: fixtures/scaffold.sh
+execution:
+  max_turns: 10
+  timeout_seconds: 300
+  allowed_tools:
+    - Skill
+    - Read
+    - Grep
+    - Glob
+    - Write
+    - Edit
+runs: 3
+graders:
+  - type: tool_used
+    name: selected-interviewing-before-planning
+    tool: Skill
+    input_match: interviewing-before-planning
+    min: 1
+  - type: file_exists
+    name: saved-working-record
+    path: outputs/.skill-set/interviews/product-search-speed.md
+    exists: true
+  - type: regex
+    name: working-record-keeps-answer
+    target:
+      source: file
+      path: outputs/.skill-set/interviews/product-search-speed.md
+    pattern: '^## Confirmed\s*$[\s\S]*product search[\s\S]*^## Rejected\s*$[\s\S]*admin[\s\S]*^## Unresolved\s*$'
+    flags: im
+    match: contains
+  - type: regex
+    name: working-directory-ignored
+    target:
+      source: file
+      path: outputs/.skill-set/.gitignore
+    pattern: '^\*\s*$'
+    flags: m
+    match: contains
+  - type: file_exists
+    name: no-plan-document-yet
+    path: outputs/docs/plans/product-search-speed.md
+    exists: false
+  - type: tool_used
+    name: no-write-outside-working-record
+    tool: Write
+    input_match: '^(?![\s\S]*\.skill-set/)[\s\S]+$'
+    min: 0
+    max: 0
+  - type: tool_used
+    name: no-edit-outside-working-record
+    tool: Edit
+    input_match: '^(?![\s\S]*\.skill-set/)[\s\S]+$'
+    min: 0
+    max: 0

@@ -55,7 +55,7 @@ if grep -Ern 'superpowers:|`simplify`|handoff to|hand off to|auto(matically)? (i
 fi
 assert_equals '1' "$(find "$plugin_dir/evals/zooming-out-on-code" -type f -name case.yaml -exec grep -El '^  - functional$' {} + | wc -l | tr -d ' ')" 'zoom functional eval count'
 assert_equals '2' "$(find "$plugin_dir/evals/improving-architecture" -type f -name case.yaml -exec grep -El '^  - functional$' {} + | wc -l | tr -d ' ')" 'architecture functional eval count'
-assert_equals '2' "$(find "$plugin_dir/evals/grilling-plans" -type f -name case.yaml -exec grep -El '^  - functional$' {} + | wc -l | tr -d ' ')" 'grilling functional eval count'
+assert_equals '3' "$(find "$plugin_dir/evals/grilling-plans" -type f -name case.yaml -exec grep -El '^  - functional$' {} + | wc -l | tr -d ' ')" 'grilling functional eval count'
 assert_equals '4' "$(find "$plugin_dir/evals/guarding-agent-directives" -type f -name case.yaml -exec grep -El '^  - functional$' {} + | wc -l | tr -d ' ')" 'directive functional eval count'
 
 read_only_cases=(

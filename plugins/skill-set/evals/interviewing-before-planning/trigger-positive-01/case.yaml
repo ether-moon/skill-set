@@ -1,0 +1,19 @@
+schema_version: "1.1"
+name: interviewing-before-planning-trigger-positive-01
+description: Should select interviewing-before-planning for a representative request
+tags:
+  - interviewing-before-planning
+  - trigger-positive
+execution:
+  prompt: "Interview me about what I actually want before you plan anything."
+  max_turns: 4
+  timeout_seconds: 180
+  allowed_tools:
+    - Skill
+runs: 1
+graders:
+  - type: tool_used
+    name: selected-interviewing-before-planning
+    tool: Skill
+    input_match: "interviewing-before-planning"
+    min: 1
