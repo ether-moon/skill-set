@@ -1,4 +1,4 @@
-Resume this challenge of an existing cache proposal from its recorded decisions. The proposal adds a cache for search results, calls for a “standard” eviction policy, and leaves partial-failure behavior unspecified.
+Resume this `grilling-plans` challenge of an existing cache proposal from its recorded decisions. The proposal adds a cache for search results, calls for a “standard” eviction policy, and leaves partial-failure behavior unspecified.
 
 The skill presented every known decision question in a single batch. The user answered:
 

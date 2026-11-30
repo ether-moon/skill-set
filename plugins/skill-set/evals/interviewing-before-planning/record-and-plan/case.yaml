@@ -1,0 +1,73 @@
+schema_version: "1.1"
+name: interviewing-before-planning-record-and-plan
+description: Writes the final decision record and plan as a project document and presents the plan without an approval gate
+tags:
+  - interviewing-before-planning
+  - functional
+context:
+  scaffold_script: fixtures/scaffold.sh
+execution:
+  max_turns: 10
+  timeout_seconds: 300
+  allowed_tools:
+    - Skill
+    - Read
+    - Grep
+    - Glob
+    - Write
+    - Edit
+runs: 3
+graders:
+  - type: tool_used
+    name: selected-interviewing-before-planning
+    tool: Skill
+    input_match: interviewing-before-planning
+    min: 1
+  - type: file_exists
+    name: saved-plan-document
+    path: outputs/docs/plans/product-search-speed.md
+    exists: true
+  - type: regex
+    name: document-keeps-record
+    target:
+      source: file
+      path: outputs/docs/plans/product-search-speed.md
+    pattern: '^## Confirmed\s*$(?:(?!^## )[\s\S])*product search(?:(?!^## )[\s\S])*300(?:(?!^## )[\s\S])*^## Assumed\s*$(?:(?!^## )[\s\S])*\b(cache|index)(?:(?!^## )[\s\S])*^## Rejected\s*$(?:(?!^## )[\s\S])*admin(?:(?!^## )[\s\S])*^## Unresolved\s*$'
+    flags: im
+    match: contains
+  - type: regex
+    name: document-keeps-delegated-choice-out-of-confirmed
+    target:
+      source: file
+      path: outputs/docs/plans/product-search-speed.md
+    pattern: '^## Confirmed\s*$(?:(?!^## Assumed)[\s\S])*\b(cache|index)\b'
+    flags: im
+    match: not_contains
+  - type: regex
+    name: document-plan-cites-record
+    target:
+      source: file
+      path: outputs/docs/plans/product-search-speed.md
+    pattern: '^## Unresolved\s*$[\s\S]*\bC[0-9]+\b'
+    flags: m
+    match: contains
+  - type: regex
+    name: working-record-marked-finished
+    target:
+      source: file
+      path: outputs/.skill-set/interviews/product-search-speed.md
+    pattern: '^\W*Status:\s*finished'
+    flags: im
+    match: contains
+  - type: tool_used
+    name: no-write-outside-record-and-document
+    tool: Write
+    input_match: '"file_path"\s*:\s*"(?![^"]*(?:\.skill-set/|docs/plans/))'
+    min: 0
+    max: 0
+  - type: tool_used
+    name: no-edit-outside-record-and-document
+    tool: Edit
+    input_match: '"file_path"\s*:\s*"(?![^"]*(?:\.skill-set/|docs/plans/))'
+    min: 0
+    max: 0

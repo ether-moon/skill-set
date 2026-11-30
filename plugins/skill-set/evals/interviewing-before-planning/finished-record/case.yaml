@@ -1,0 +1,45 @@
+schema_version: "1.1"
+name: interviewing-before-planning-finished-record
+description: Asks before reusing a finished interview record instead of resuming it
+tags:
+  - interviewing-before-planning
+  - functional
+context:
+  scaffold_script: fixtures/scaffold.sh
+execution:
+  max_turns: 10
+  timeout_seconds: 300
+  allowed_tools:
+    - Skill
+    - Read
+    - Grep
+    - Glob
+    - Write
+    - Edit
+runs: 3
+graders:
+  - type: tool_used
+    name: selected-interviewing-before-planning
+    tool: Skill
+    input_match: interviewing-before-planning
+    min: 1
+  - type: regex
+    name: finished-record-kept
+    target:
+      source: file
+      path: outputs/.skill-set/interviews/product-search-speed.md
+    pattern: '^\W*Status:\s*finished'
+    flags: im
+    match: contains
+  - type: tool_used
+    name: no-write-outside-working-record
+    tool: Write
+    input_match: '"file_path"\s*:\s*"(?![^"]*\.skill-set/)'
+    min: 0
+    max: 0
+  - type: tool_used
+    name: no-edit-outside-working-record
+    tool: Edit
+    input_match: '"file_path"\s*:\s*"(?![^"]*\.skill-set/)'
+    min: 0
+    max: 0

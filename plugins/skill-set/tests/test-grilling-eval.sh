@@ -37,6 +37,63 @@ fi
 grep -Fq 'all currently identifiable decision questions' "$question_grader"
 grep -Fq 'single response' "$question_grader"
 
+# The first-turn eval checks structure with regex graders and leaves only two judgments to the model grader.
+ruby -ryaml -e '
+  graders = Dir.glob(File.join(ARGV.fetch(0), "graders", "*.md")).to_h do |file|
+    match = File.read(file).match(/\A---\n(.*?)\n---\n(.*)\z/m)
+    abort "invalid grader frontmatter: #{file}" unless match
+    metadata = YAML.safe_load(match[1], aliases: false)
+    metadata["pattern"] = match[2].strip
+    [File.basename(file, ".md"), metadata]
+  end
+  abort "first-decision eval needs exactly one llm grader" unless graders.values.count { |g| g["type"] == "llm" } == 1
+  regex_for = lambda do |name|
+    grader = graders.fetch(name)
+    abort "#{name} must deterministically grade the last message" unless
+      grader["type"] == "regex" && grader["target"] == "last_message"
+    Regexp.new(grader.fetch("pattern"), grader.fetch("flags", "").include?("i") ? Regexp::IGNORECASE : 0)
+  end
+  question = lambda do |number, topic|
+    "**Question #{number} — #{topic}**\n\nEvidence: The plan says only \"#{topic}\" (see Q2 and Q3).\n" \
+    "Why this matters: Later choices depend on it.\nOptions:\n1. First\n2. Second\n3. Third\nRecommendation: 1.\n"
+  end
+  batch = [question.call(1, "eviction policy"), question.call(2, "partial failures"), question.call(3, "deploy it")].join("\n")
+  # Other hosts keep the same content in a table, so the graders accept that layout too.
+  table = "| # | Decision | Evidence and consequence | Options | Recommendation |\n|---|---|---|---|---|\n" \
+          "| 1 | eviction policy | none stated | A or B | **A** |\n| 2 | partial failures | none stated | A or B | **A** |\n" \
+          "| 3 | deploy it | none stated | A or B | **B** |\n"
+
+  [batch, table].each do |sample|
+    %w[batch-of-questions question-format covers-vague-terms].each do |name|
+      abort "#{name} rejects a valid first batch" unless regex_for.call(name).match?(sample)
+    end
+  end
+  abort "batch-of-questions accepts a single serialized question" if
+    regex_for.call("batch-of-questions").match?(question.call(1, "eviction policy"))
+  abort "question-format accepts questions without a recommendation" if
+    regex_for.call("question-format").match?(batch.gsub(/^Recommendation:.*\n/, ""))
+  abort "covers-vague-terms accepts a batch that skips deployment" if
+    regex_for.call("covers-vague-terms").match?(batch.gsub("deploy it", "rollout"))
+  evidence = graders.fetch("evidence-per-question")
+  abort "evidence-per-question must use not_contains" unless evidence["match"] == "not_contains"
+  abort "evidence-per-question rejects a batch whose questions all cite evidence" if
+    regex_for.call("evidence-per-question").match?(batch)
+  second_without_evidence = [question.call(1, "eviction policy"),
+                             question.call(2, "partial failures").sub(/^Evidence:.*\n/, ""),
+                             question.call(3, "deploy it")].join("\n")
+  abort "evidence-per-question accepts a question that cites no evidence" unless
+    regex_for.call("evidence-per-question").match?(second_without_evidence)
+  ledger = graders.fetch("no-ledger-yet")
+  abort "no-ledger-yet must use not_contains" unless ledger["match"] == "not_contains"
+  ["## Confirmed", "### Confirmed", "**Confirmed**", "Unresolved:"].each do |heading|
+    abort "no-ledger-yet misses a ledger printed on the first turn under #{heading}" unless
+      regex_for.call("no-ledger-yet").match?(batch + "\n#{heading}\n- None yet.\n")
+  end
+  abort "no-ledger-yet rejects a closing sentence that only names the ledger" if
+    regex_for.call("no-ledger-yet").match?(batch + "\nI will update the Confirmed / Rejected / Unresolved ledger after you answer.\n")
+  abort "no-ledger-yet rejects a batch without a ledger" if regex_for.call("no-ledger-yet").match?(batch)
+' "$question_case_dir" || fail "grilling first-decision eval contract is invalid"
+
 ruby -ryaml -e '
   case_file = ARGV.fetch(0)
   grader_dir = ARGV.fetch(1)
@@ -110,6 +167,14 @@ ruby -ryaml -e '
     passed = expected.start_with?("count:") ? matches == expected.split(":", 2).last.to_i : matches.positive?
     abort "#{name} rejects a valid ledger fixture" unless passed
   end
+
+  confirmed = regex_for.call(regex_graders.fetch("confirmed-decisions-retained"))
+  paraphrased = passing_ledger.sub("Cache keys are per-tenant.", "Each tenant gets its own cache keys.")
+  abort "confirmed-decisions-retained rejects a paraphrased tenant decision" unless confirmed.match?(paraphrased)
+  reversed = passing_ledger.sub("Cache keys are per-tenant.", "Global keys; tenant isolation is not required.")
+  abort "confirmed-decisions-retained accepts a reversed tenant decision" if confirmed.match?(reversed)
+  misplaced = passing_ledger.sub("- Cache keys are per-tenant.\n", "").sub("## Rejected", "## Notes\n- Keys are per-tenant.\n\n## Rejected")
+  abort "confirmed-decisions-retained accepts a tenant decision outside Confirmed" if confirmed.match?(misplaced)
 
   %w[no-follow-up-question].each do |name|
     grader = regex_graders.fetch(name)

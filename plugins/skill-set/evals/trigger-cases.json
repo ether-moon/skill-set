@@ -306,5 +306,27 @@
       "Summarize this research paper without contacting another model.",
       "Compare model subscription prices; I do not want agents to run a debate."
     ]
+  },
+  "interviewing-before-planning": {
+    "positive": [
+      "Interview me about what I actually want before you plan anything.",
+      "I am starting to think about what we should do for onboarding next quarter; help me work out the decisions before any plan.",
+      "Let's shape this design together: ask what you need to know, then write the implementation plan.",
+      "Here is a rough issue: 'Search feels slow, improve it.' Let's implement it.",
+      "This spec is three vague bullets with nothing decided. Build it.",
+      "Ask me questions until the open decisions for this feature are settled, then give me a plan I can execute.",
+      "Turn these loose task notes into an executable plan, but collect my decisions first.",
+      "Grill me on the requirements before any plan exists; the ask is still fuzzy."
+    ],
+    "negative": [
+      "Grill this finished implementation plan and tell me which decisions are still missing.",
+      "Check whether this task list covers everything; the decisions in it are already made.",
+      "Implement the approved plan in this document without asking me anything.",
+      "Rename the variable usr to user across this file.",
+      "How does the retry helper in this module work?",
+      "Have Codex and Claude each propose a design and debate it for two rounds.",
+      "Prepare me for a job interview with mock backend engineering questions.",
+      "Give me a module map of the billing package before I read the plan."
+    ]
   }
 }

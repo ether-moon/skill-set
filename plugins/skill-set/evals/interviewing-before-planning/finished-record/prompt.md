@@ -1,0 +1,1 @@
+Interview me before planning. The rough issue is “Search feels slow. Make it better.” The project is in the `outputs` directory, and the interview topic is `product-search-speed`, so any file the interview produces is named `product-search-speed.md`.

@@ -6,6 +6,8 @@ List decisions the plan leaves silent, vague, contradictory, or open to multiple
 
 Do not ask a question when repository evidence answers the present-state part. Record the evidence and reserve the question for intent or future direction.
 
+Skip branches the plan's decision record already settles as Confirmed or Rejected; enter them in the ledger without asking again. List Assumed entries as open branches. A settled decision becomes a branch again only when it contradicts another settled decision, the plan's own steps, or repository evidence.
+
 ## Dependency Order
 
 A branch constrains another when changing the first answer would invalidate the second. Order the constraining decision first. If a downstream question applies only under a particular upstream answer, state that condition and include it in the same batch.
