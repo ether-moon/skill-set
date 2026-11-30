@@ -284,7 +284,7 @@ ruby -ryaml -e '
   names = linked_graders.call(plan_case.first).fetch("names-document")
   abort "names-document must find the document path in the last message" unless
     names["target"] == "last_message" &&
-    regex_of.call(names).match?("Saved to `docs/plans/product-search-speed.md`.") &&
+    regex_of.call(names).match?("Saved to docs/plans/product-search-speed.md.") &&
     !regex_of.call(names).match?("Saved the plan.")
 ' "$question_case_dir" "$working_case_dir" "$plan_case_dir" "$settled_case_dir" "$batch_case_dir" ||
   fail 'interviewing eval contract is invalid'
