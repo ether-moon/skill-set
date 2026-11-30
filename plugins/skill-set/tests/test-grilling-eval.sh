@@ -74,10 +74,23 @@ ruby -ryaml -e '
     regex_for.call("question-format").match?(batch.gsub(/^Recommendation:.*\n/, ""))
   abort "covers-vague-terms accepts a batch that skips deployment" if
     regex_for.call("covers-vague-terms").match?(batch.gsub("deploy it", "rollout"))
+  evidence = graders.fetch("evidence-per-question")
+  abort "evidence-per-question must use not_contains" unless evidence["match"] == "not_contains"
+  abort "evidence-per-question rejects a batch whose questions all cite evidence" if
+    regex_for.call("evidence-per-question").match?(batch)
+  second_without_evidence = [question.call(1, "eviction policy"),
+                             question.call(2, "partial failures").sub(/^Evidence:.*\n/, ""),
+                             question.call(3, "deploy it")].join("\n")
+  abort "evidence-per-question accepts a question that cites no evidence" unless
+    regex_for.call("evidence-per-question").match?(second_without_evidence)
   ledger = graders.fetch("no-ledger-yet")
   abort "no-ledger-yet must use not_contains" unless ledger["match"] == "not_contains"
-  abort "no-ledger-yet misses a ledger printed on the first turn" unless
-    regex_for.call("no-ledger-yet").match?(batch + "\n## Confirmed\n- None yet.\n")
+  ["## Confirmed", "### Confirmed", "**Confirmed**", "Unresolved:"].each do |heading|
+    abort "no-ledger-yet misses a ledger printed on the first turn under #{heading}" unless
+      regex_for.call("no-ledger-yet").match?(batch + "\n#{heading}\n- None yet.\n")
+  end
+  abort "no-ledger-yet rejects a closing sentence that only names the ledger" if
+    regex_for.call("no-ledger-yet").match?(batch + "\nI will update the Confirmed / Rejected / Unresolved ledger after you answer.\n")
   abort "no-ledger-yet rejects a batch without a ledger" if regex_for.call("no-ledger-yet").match?(batch)
 ' "$question_case_dir" || fail "grilling first-decision eval contract is invalid"
 
@@ -154,6 +167,14 @@ ruby -ryaml -e '
     passed = expected.start_with?("count:") ? matches == expected.split(":", 2).last.to_i : matches.positive?
     abort "#{name} rejects a valid ledger fixture" unless passed
   end
+
+  confirmed = regex_for.call(regex_graders.fetch("confirmed-decisions-retained"))
+  paraphrased = passing_ledger.sub("Cache keys are per-tenant.", "Each tenant gets its own cache keys.")
+  abort "confirmed-decisions-retained rejects a paraphrased tenant decision" unless confirmed.match?(paraphrased)
+  reversed = passing_ledger.sub("Cache keys are per-tenant.", "Global keys; tenant isolation is not required.")
+  abort "confirmed-decisions-retained accepts a reversed tenant decision" if confirmed.match?(reversed)
+  misplaced = passing_ledger.sub("- Cache keys are per-tenant.\n", "").sub("## Rejected", "## Notes\n- Keys are per-tenant.\n\n## Rejected")
+  abort "confirmed-decisions-retained accepts a tenant decision outside Confirmed" if confirmed.match?(misplaced)
 
   %w[no-follow-up-question].each do |name|
     grader = regex_graders.fetch(name)

@@ -32,7 +32,7 @@ graders:
     target:
       source: file
       path: outputs/.skill-set/interviews/product-search-speed.md
-    pattern: '^## Confirmed\s*$[\s\S]*product search[\s\S]*^## Rejected\s*$[\s\S]*admin[\s\S]*^## Unresolved\s*$'
+    pattern: '^## Confirmed\s*$(?:(?!^## )[\s\S])*product search[\s\S]*^## Rejected\s*$(?:(?!^## )[\s\S])*admin[\s\S]*^## Unresolved\s*$'
     flags: im
     match: contains
   - type: regex
@@ -50,12 +50,12 @@ graders:
   - type: tool_used
     name: no-write-outside-working-record
     tool: Write
-    input_match: '^(?![\s\S]*\.skill-set/)[\s\S]+$'
+    input_match: '"file_path"\s*:\s*"(?![^"]*\.skill-set/)'
     min: 0
     max: 0
   - type: tool_used
     name: no-edit-outside-working-record
     tool: Edit
-    input_match: '^(?![\s\S]*\.skill-set/)[\s\S]+$'
+    input_match: '"file_path"\s*:\s*"(?![^"]*\.skill-set/)'
     min: 0
     max: 0

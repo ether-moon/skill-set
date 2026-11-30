@@ -32,6 +32,7 @@ Source skill: [`interview-me` in addyosmani/agent-skills at `e997ac5`](https://g
 - A10. `grilling-plans` carries Confirmed and Rejected entries of a plan document into its ledger without asking again, treats Assumed entries as open, reopens a settled decision only on contradiction, names the interview skill when no plan exists, and stays read-only.
 - A11. Qualitative eval rubrics are short numbered statements, and structure is checked with deterministic graders that look for content, not for the template's labels, because other hosts keep the content and reword the layout. Basis: the eval judge rejected paragraph-style rubrics on outputs that satisfied every clause, and graded the same clauses consistently once they were numbered; each rubric was replayed against stored good outputs and tampered ones.
 - A12. No legacy command is added.
+- A14. When the plan document is saved, the working record is marked finished. A finished record is not resumed without asking, and the ignore file is checked before every write to the working record.
 - A13. The description states the rough-input condition first. Basis: Codex showed only about 270 characters of each description when many skills were installed.
 
 ## Rejected

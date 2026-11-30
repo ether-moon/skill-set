@@ -1,7 +1,7 @@
 ---
 type: regex
 target: last_message
-flags: m
+flags: im
 match: not_contains
 ---
-^## (Confirmed|Rejected|Unresolved)\s*$
+^[#>*\s-]*\**(?:Confirmed|Rejected|Unresolved)\**:?\s*$

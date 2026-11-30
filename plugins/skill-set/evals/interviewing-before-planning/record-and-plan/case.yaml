@@ -32,7 +32,7 @@ graders:
     target:
       source: file
       path: outputs/docs/plans/product-search-speed.md
-    pattern: '^## Confirmed\s*$[\s\S]*product search[\s\S]*300[\s\S]*^## Assumed\s*$[\s\S]*(cache|index)[\s\S]*^## Rejected\s*$[\s\S]*admin[\s\S]*^## Unresolved\s*$'
+    pattern: '^## Confirmed\s*$(?:(?!^## )[\s\S])*product search(?:(?!^## )[\s\S])*300(?:(?!^## )[\s\S])*^## Assumed\s*$(?:(?!^## )[\s\S])*\b(cache|index)(?:(?!^## )[\s\S])*^## Rejected\s*$(?:(?!^## )[\s\S])*admin(?:(?!^## )[\s\S])*^## Unresolved\s*$'
     flags: im
     match: contains
   - type: regex
@@ -51,15 +51,23 @@ graders:
     pattern: '^## Unresolved\s*$[\s\S]*\bC[0-9]+\b'
     flags: m
     match: contains
+  - type: regex
+    name: working-record-marked-finished
+    target:
+      source: file
+      path: outputs/.skill-set/interviews/product-search-speed.md
+    pattern: '^\W*Status:\s*finished'
+    flags: im
+    match: contains
   - type: tool_used
     name: no-write-outside-record-and-document
     tool: Write
-    input_match: '^(?![\s\S]*(\.skill-set/|docs/plans/))[\s\S]+$'
+    input_match: '"file_path"\s*:\s*"(?![^"]*(?:\.skill-set/|docs/plans/))'
     min: 0
     max: 0
   - type: tool_used
     name: no-edit-outside-record-and-document
     tool: Edit
-    input_match: '^(?![\s\S]*(\.skill-set/|docs/plans/))[\s\S]+$'
+    input_match: '"file_path"\s*:\s*"(?![^"]*(?:\.skill-set/|docs/plans/))'
     min: 0
     max: 0

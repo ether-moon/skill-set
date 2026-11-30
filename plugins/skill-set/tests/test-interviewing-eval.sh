@@ -48,6 +48,7 @@ ruby -e '
 grep -Fq '.skill-set/interviews/<topic>.md' "$skill"
 grep -Fq '.skill-set/.gitignore' "$skill"
 grep -Fq 'never enters a commit' "$skill"
+grep -Fq 'Before every write to the working file' "$skill"
 grep -Fq 'not a shell command' "$skill"
 grep -Fq 'update it each time an entry changes' "$skill"
 
@@ -56,6 +57,11 @@ grep -Fq 'in the same response' "$skill"
 grep -Fq 'Do not ask the user to approve the record first' "$skill"
 grep -Fq 'docs/plans/<topic>.md' "$skill"
 grep -Fq 'Do not commit it yourself' "$skill"
+
+# A finished record is marked, and a marked record is never resumed without asking.
+grep -Fq 'Status: finished' "$skill"
+grep -Fq 'not marked finished' "$skill"
+grep -Fq 'ask whether to reuse those decisions or start over' "$skill"
 grep -Fq 'implementation has not started' "$skill"
 
 # The skill pre-approves only its working directory. Claude Code refuses writes under .git/ whatever a
@@ -138,6 +144,9 @@ ruby -ryaml -e '
   ignore_path = %q({"file_path":"/work/outputs/.skill-set/.gitignore","content":"*"})
   document_path = %q({"file_path":"/work/outputs/docs/plans/product-search-speed.md","content":"## Confirmed"})
   project_path = %q({"file_path":"/work/outputs/src/search.py","content":"def product_search"})
+  project_naming_record = %q({"file_path":"/work/outputs/src/search.py","content":"see .skill-set/interviews and docs/plans/"})
+  project_edit = %q({"file_path":"/work/outputs/src/search.py","old_string":"a","new_string":".skill-set/ docs/plans/"})
+  working_naming_project = %q({"file_path":"/work/outputs/.skill-set/interviews/product-search-speed.md","content":"change src/search.py"})
   [working_case, plan_case].each do |dir, parsed|
     abort "#{dir}: file-writing eval must scaffold its project" unless
       parsed.dig("context", "scaffold_script") == "fixtures/scaffold.sh"
@@ -166,7 +175,8 @@ ruby -ryaml -e '
     abort "#{name} must allow only the working directory" unless
       guard["type"] == "tool_used" && guard["tool"] == tool && guard["max"] == 0 &&
       pattern.match?(project_path) && pattern.match?(document_path) &&
-      !pattern.match?(working_path) && !pattern.match?(ignore_path)
+      pattern.match?(project_naming_record) && pattern.match?(project_edit) &&
+      !pattern.match?(working_path) && !pattern.match?(ignore_path) && !pattern.match?(working_naming_project)
   end
 
   plan = inline_of.call(plan_case.last)
@@ -179,8 +189,9 @@ ruby -ryaml -e '
     pattern = Regexp.new(guard.fetch("input_match"))
     abort "#{name} must allow only the working directory and the plan document" unless
       guard["type"] == "tool_used" && guard["tool"] == tool && guard["max"] == 0 &&
-      pattern.match?(project_path) &&
-      !pattern.match?(working_path) && !pattern.match?(ignore_path) && !pattern.match?(document_path)
+      pattern.match?(project_path) && pattern.match?(project_naming_record) && pattern.match?(project_edit) &&
+      !pattern.match?(working_path) && !pattern.match?(ignore_path) && !pattern.match?(document_path) &&
+      !pattern.match?(working_naming_project)
   end
 
   passing_document = <<~DOCUMENT
@@ -232,6 +243,19 @@ ruby -ryaml -e '
   abort "delegated-choice-assumed rejects a valid record" unless regex_of.call(delegated).match?(passing_document)
   abort "delegated-choice-assumed accepts a delegated choice recorded as Confirmed" if
     regex_of.call(delegated).match?(delegated_as_confirmed)
+  choice_outside_assumed = passing_document
+    .sub(/^- A1\..*$/, "- None.")
+    .sub("## Rejected", "## Notes\n- Add a database index or a cache.\n\n## Rejected")
+  abort "document-keeps-record accepts a delegated choice outside the Assumed section" if
+    regex_of.call(keeps_record).match?(choice_outside_assumed)
+  abort "delegated-choice-assumed accepts a delegated choice outside the Assumed section" if
+    regex_of.call(delegated).match?("## Assumed\nNone.\n## Notes\nUse a cache.\n## Rejected\n")
+  finished = plan.fetch("working-record-marked-finished")
+  abort "working-record-marked-finished must read the working file" unless
+    finished["type"] == "regex" && finished.dig("target", "path") == "outputs/.skill-set/interviews/product-search-speed.md"
+  abort "working-record-marked-finished rejects a marked record" unless
+    regex_of.call(finished).match?("Status: finished, see docs/plans/product-search-speed.md\n\n## Confirmed\n")
+  abort "working-record-marked-finished accepts an unmarked record" if regex_of.call(finished).match?("## Confirmed\n- C1.\n")
   record_only = passing_document.sub(/^## Plan\n.*\z/m, "")
   abort "document-plan-cites-record accepts a document whose plan cites no decision" if
     regex_of.call(cites_record).match?(record_only)
@@ -255,27 +279,12 @@ ruby -ryaml -e '
   abort "working-record-keeps-answer accepts a record that lost the rejected alternative" if
     regex_of.call(keeps_answer).match?(working_record.sub(/^- R1\..*$/, "- None."))
 
-  # Guess graders check content, not labels: other hosts keep the guess but word it as prose.
-  labelled = "Q2: What result counts as fixed?\nGuess: p95 under 300 ms.\nBecause: The issue says slow.\nWrong if: A cap on cost matters more.\n"
-  prose = "**Q2. What result counts as fixed?** My guess is p95 under 300 ms, because the issue says slow. I would change that guess if cost matters more.\n"
-  [question_case, working_case].each do |dir, _|
-    states = linked_graders.call(dir).fetch("states-guess")
-    abort "#{dir}: states-guess must deterministically grade the last message" unless
-      states["type"] == "regex" && states["target"] == "last_message"
-    [labelled, prose].each do |sample|
-      abort "#{dir}: states-guess rejects a question that carries a guess" unless regex_of.call(states).match?(sample)
-    end
-    abort "#{dir}: states-guess accepts a question without a guess" if
-      regex_of.call(states).match?("Q2: What result counts as fixed?\n")
-  end
-
-  batch = linked_graders.call(batch_case.first).fetch("three-guesses")
-  abort "three-guesses must deterministically grade the last message" unless
-    batch["type"] == "regex" && batch["target"] == "last_message"
-  [labelled, prose.sub(" I would change that guess if cost matters more.", "")].each do |sample|
-    three = [sample, sample.sub("Q2", "Q3"), sample.sub("Q2", "Q4")].join("\n")
-    abort "three-guesses rejects a batch of three guessed questions" unless regex_of.call(batch).match?(three)
-    abort "three-guesses accepts a single guessed question" if regex_of.call(batch).match?(sample)
+  # The guess is graded by each rubric, in any wording; a keyword gate would reject valid paraphrases.
+  [question_case, working_case, batch_case].each do |dir, _|
+    rubric = linked_graders.call(dir).values.find { |grader| grader["type"] == "llm" }
+    abort "#{dir}: rubric does not grade the guess" unless rubric.fetch("pattern").match?(/\bguess\b/i)
+    stray = linked_graders.call(dir).keys & %w[states-guess three-guesses guess-format]
+    abort "#{dir}: keyword gate for the guess is back: #{stray.inspect}" unless stray.empty?
   end
 
   order = linked_graders.call(plan_case.first).fetch("record-section-order")
