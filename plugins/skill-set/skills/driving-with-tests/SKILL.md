@@ -23,7 +23,7 @@ Choose the applicable mode before changing code. The middle phase may be strict,
 | Bug fix | Reproduce with a failing regression test, then Red/Green/Refactor |
 | Pure refactor | Add characterization only where coverage is missing; preserve the green baseline and do not manufacture a failing test |
 | Documentation, configuration, generated code, analysis, or test-only work | Strict TDD is excluded; state and run alternative validation appropriate to the artifact |
-| Existing implementation or user changes already present | Preserve them; add a regression or characterization test first, then close uncovered gaps without deleting or reverting the work |
+| Existing implementation or user changes already present | Preserve the work. Check which caller-visible behavior the existing assertions cover. Add a regression or characterization test for a specific gap, and reuse a verified test that already covers the change |
 
 A project directive or the user may require strict TDD. Apply that stricter policy even where the default table would allow a lighter mode. When instructions conflict or the behavior is unclear, surface the conflict before mutation.
 
@@ -85,7 +85,7 @@ Choose the lowest layer that proves the behavior without hiding the risk:
 - **End-to-end** for critical user-visible flows.
 - **Acceptance/contract** for stable requirements and service boundaries.
 
-Coverage identifies areas to inspect; it is not a completion percentage. Read `reference/test-design.md` for layer selection, property tests, and contracts.
+Coverage identifies areas to inspect; it is not a completion percentage. Use the [test design guide](reference/test-design.md) when choosing a layer, property test, or contract test.
 
 ## Failure Handling
 
@@ -96,9 +96,3 @@ Coverage identifies areas to inspect; it is not a completion percentage. Read `r
 - If probing repeatedly exposes the same class of gap, pause and revise the test strategy.
 
 Use the user's language for runtime reports. Keep test names, commands, paths, and repository documentation in English.
-
-## References
-
-- `reference/tdd.md` — vertical Red/Green/Refactor and existing-code rules
-- `reference/probing.md` — manual exploration and probe-to-test loop
-- `reference/test-design.md` — test layers, property tests, and contracts

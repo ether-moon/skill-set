@@ -12,9 +12,11 @@ Orchestrate a resumable PR loop without embedding GitHub polling logic in a prom
 
 A shipping request authorizes the initial branch commit and push plus `resolve-authorized` with `edit=true`, `commit=true`, `push=true`, and `comment=true` for this PR only. Do not ask for separate confirmation before committing or pushing. This does not authorize force-push, merging or closing the PR, unrelated post-inspection changes, or publishing partial resolver work.
 
+The runners require Bash 3 or later, Git, the GitHub CLI (`gh`), `jq` 1.6 or later, and `tr` on PATH. Run from the PR worktree with GitHub credentials that can access the repository.
+
 ## When to Use
 
-Use for end-to-end PR shipping, repeated CI/review polling, or an explicit request to fix blockers until clean.
+Use for end-to-end PR shipping, repeated CI/review polling, or an explicit request to fix blockers until clean. For a hypothetical state question that forbids commands, reason from the supplied state without starting the runner.
 
 Do not use for:
 
@@ -137,7 +139,8 @@ Each attempted agent writes one ordered entry to a results file inside the resol
 
 - Successful `publish`: transition `resolving -> polling` with `--resolver-attempt` and `--resolver-result success` or `no-op`, then snapshot again. The transition is rejected unless the publication journal is `complete`.
 - PR HEAD changed before publication: preserve the reconciled current branch, transition `resolving -> polling` with `--resolver-attempt --resolver-result stale`, take a fresh snapshot, and continue automatically. `stale` never publishes the old result chain and does not require a completed publication journal.
-- AMBIGUOUS decision: transition `resolving -> awaiting_user` with `--resolver-attempt --resolver-result ambiguous` and one `--decision-request <ID>` per unresolved item; do not edit, commit, or push before the decision gate completes.
+- A resolver that has already produced a local fix before another returns AMBIGUOUS has left a partial result. Preserve the worktree, commits, and queued feedback. Record `partial-failure` and transition from `resolving` to `awaiting_user` with one `--decision-request <ID>` per new unresolved choice. Resume only after recording every selection through `--resolver-decision`.
+- AMBIGUOUS decision during classification: transition `resolving -> awaiting_user` with `--resolver-attempt --resolver-result ambiguous` and one `--decision-request <ID>` per unresolved item; do not edit, commit, or push before the decision gate completes.
 - Partial or failed attempt: transition to `failed` or `awaiting_user` with `--resolver-attempt` and its result; do not push and preserve the current worktree and branch.
 - No progress: return to `polling` as a `no-op`. Only the next snapshot may produce `stalled` after observing the same HEAD and blocker fingerprint.
 

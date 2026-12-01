@@ -62,7 +62,7 @@ Do not use changed-line counts as a correctness proxy. When uncertain, choose AM
 
 ### SKIP
 
-Skip resolved, duplicate, previously addressed, or informational findings. Preserve source attribution so a skipped result remains auditable.
+Skip resolved findings, duplicates, and observations that propose no action. Classify a proposed change by its effect even when the source labels it informational. Renaming an exported method requires a decision about its callers. Preserve source attribution so a skipped result remains auditable.
 
 Read [classification examples](reference/classification.md) when a finding is borderline. Examples apply only after source verification and never override the four OBVIOUS conditions or the always-AMBIGUOUS rules.
 
@@ -85,7 +85,7 @@ Severity affects ordering, never mutation authority.
 5. **Verify** — run the checks needed to verify every applied fix. Keep failures bounded to the original scope.
 6. **Return** — report applied, failed, and skipped items plus verification evidence and unused publication capabilities.
 
-Read `reference/resolution.md` for the contract and output formats.
+When applying a decision or handing off unresolved findings, use the [resolution contract and output formats](reference/resolution.md).
 
 ## Escalation Question Format
 

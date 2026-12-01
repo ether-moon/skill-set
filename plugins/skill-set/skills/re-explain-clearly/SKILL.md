@@ -29,6 +29,8 @@ Keep every material fact, number, uncertainty, condition, exception, causal dire
 
 Never trade correctness for simplicity. If the source itself is unclear or incomplete, identify that uncertainty instead of filling the gap.
 
+For example, “A timeout leaves the outcome of the write indeterminate” can become “The write timed out. The change may already have been saved.” Both versions leave the outcome open.
+
 ## Avoid
 
 - patronizing language or claims that the user should already understand;

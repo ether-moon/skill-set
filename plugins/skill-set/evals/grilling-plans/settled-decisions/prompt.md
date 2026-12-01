@@ -1,4 +1,4 @@
-Grill this plan. It came out of an interview, and there is no repository context to inspect.
+Grill this plan. It came out of an interview, and the supplied configuration excerpt is authoritative for the current state: `SEARCH_CACHE_CAPACITY = 500`. An old overview says the capacity is 200. Keep the current capacity.
 
 ## Confirmed
 - C1. Every cache key includes the tenant ID, so one tenant never reads another tenant's cached results.

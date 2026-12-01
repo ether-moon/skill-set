@@ -74,6 +74,8 @@ What depends on this: <blocked or conditional parts of the proposal>
 
 Include every participant; do not invent a position if one did not respond. Wait for required user decisions before finalizing dependent work. Continue independent authorized work and return the agreed portion in the meantime. On a partial reply, retain settled answers and batch only the remaining decisions. A recommendation, silence, or elapsed time is not a user selection. Resume within the remaining exchange budget; do not restart sessions or reopen settled decisions without new evidence or changed requirements.
 
+For example, both peers may favor keeping raw events for 90 days while the approved design permits only aggregate counts. Record the retention proposal as an unresolved decision for the owner. Agreement between peers supplies no approval for retaining raw events.
+
 ## Completion and Failures
 
 Return the resulting design, plan, or research synthesis, the participant identities and completed rounds, major revisions and their evidence, remaining dissent, and user decisions. Include implementation steps and validation criteria when planning; do not describe those checks as already executed. If no decision remains, deliver the completed proposal without a generic approval question.

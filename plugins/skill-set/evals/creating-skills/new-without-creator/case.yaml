@@ -11,6 +11,7 @@ execution:
   timeout_seconds: 360
   allowed_tools:
     - Skill
+    - "WebFetch(domain:platform.claude.com)"
     - Read
     - Write
     - Edit

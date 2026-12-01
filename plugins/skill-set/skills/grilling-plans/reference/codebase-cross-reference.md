@@ -23,7 +23,7 @@ Use read-only repository evidence to answer present-state questions before askin
 
 ## Bound the Search
 
-Stop expanding that search when evidence is unavailable after targeted checks, requires an unrelated subsystem, or concerns future policy rather than current code. Add the unresolved intent question to the current decision batch with what was searched, the missing fact, and a recommendation. Finish the other bounded checks before presenting all currently identifiable questions together.
+Stop expanding that search when evidence is unavailable after targeted checks, requires an unrelated subsystem, or concerns future policy rather than current code. Report the missing fact and what was searched. If it leaves a choice about future behavior, include that choice and a recommendation in the current batch. Finish the other bounded checks before presenting all currently identifiable questions together.
 
 Report evidence concisely:
 
