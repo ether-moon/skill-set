@@ -341,7 +341,8 @@ working_sandbox=$(mktemp -d "${TMPDIR:-/tmp}/skill-set-interview-existing-ignore
   record=.skill-set/interviews/product-search-speed.md
   git check-ignore -q "$record" && fail 'fixture already ignores interview records'
   printf '/interviews/\n' >>.skill-set/.gitignore
-  git check-ignore -q "$record" && git check-ignore -q .skill-set/scratch.tmp || fail 'expected both paths to remain ignored'
+  git check-ignore -q "$record" || fail 'expected the interview record to be ignored'
+  git check-ignore -q .skill-set/scratch.tmp || fail 'expected the temporary file to remain ignored'
   if git check-ignore -q .skill-set/other.md; then fail 'unrelated path was hidden'; fi
 )
 rm -rf "$working_sandbox"
