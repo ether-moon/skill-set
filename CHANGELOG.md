@@ -5,6 +5,13 @@ All notable changes to plugins in the skill-set marketplace will be documented i
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.19.1] - 2026-12-01
+
+### Improved
+
+- refactor: refine workflow skills from the authoring audit (#52)
+- Use current authoring guidance and narrow skill-creator delegation (#51)
+
 ## [1.19.0] - 2026-11-30
 
 ### Added
