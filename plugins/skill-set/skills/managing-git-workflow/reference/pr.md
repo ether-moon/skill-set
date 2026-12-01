@@ -10,7 +10,7 @@ Run with the intended base:
 <git-runner> inspect --base "<base-branch>"
 ```
 
-Use only `pr_scope.range`, `pr_scope.files`, and committed history to generate the title and body. The range is `origin/<base>...HEAD`. Never describe dirty changes as part of the PR.
+Use only `pr_scope.range`, `pr_scope.files`, and committed history to generate the title and body. The range is `origin/<base>...HEAD`. When the inspected branch name contains a ticket ID, carry that ID into the PR body so readers can find the issue. Never describe dirty changes as part of the PR.
 
 Show staged, unstaged, and untracked paths as **excluded from the PR**. If any exist, obtain explicit confirmation that they should remain excluded before creating a new PR.
 

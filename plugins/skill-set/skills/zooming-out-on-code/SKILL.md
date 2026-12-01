@@ -26,21 +26,23 @@ Prefer symbol-aware references when available, then targeted text search. Search
 
 ## Output
 
+For example, a map of a reservation service could read as follows. Use evidence from the requested project for each entry.
+
 ```text
 ## Responsibility
-<one domain-level sentence>
+ReservationService holds available stock for an order.
 
 ## Callers
-- <path or symbol> — <why it calls this unit>
+- Checkout.submit (checkout/submit.ts) calls ReservationService.hold before confirming an order.
 
 ## Dependencies
-- <path or external boundary> — <what this unit needs>
+- StockStore.tryHold (stock/store.ts) records the hold if enough units remain.
 
 ## Siblings
-- <same-layer unit> — <its separate responsibility>
+- ReleaseService (stock/release.ts) returns expired holds to available stock.
 
 ## Unknowns
-- <missing, dynamic, or contradictory evidence>
+- The worker loads handlers from deployment configuration. Its active handler list is outside this checkout.
 ```
 
 Use exactly these sections: Responsibility, Callers, Dependencies, Siblings, Unknowns. If a section has no verified item, say `None found` and explain the search limit under Unknowns.

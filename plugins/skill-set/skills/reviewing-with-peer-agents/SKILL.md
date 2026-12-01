@@ -58,6 +58,8 @@ Build one normalized finding set:
 
 For a disputed finding, retain each reviewer's position, evidence, and conditions in the normalized input sent to resolution. Separate a source-verified factual correction from an unresolved trade-off. Neither reviewer agreement nor the coordinator's recommendation is a user decision.
 
+For example, a reviewer flags an unvalidated input in a handler. Trace its caller before accepting the finding. If every route passes through a validator that rejects that input, cite the route and validator when dismissing it.
+
 ## Resolve Verified Findings
 
 If the user explicitly requests review-only or no edits, stop after the validated synthesis. Do not invoke `autofixing-and-escalating` and do not modify files or external state.

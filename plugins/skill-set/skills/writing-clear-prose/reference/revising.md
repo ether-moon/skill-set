@@ -7,10 +7,10 @@ For a substantial revision, address structure before style. For a focused edit, 
 Check the document's skeleton before touching any prose.
 
 - [ ] **Purpose visible**: The first paragraph states what the reader will know, believe, or do
-- [ ] **One claim per section**: Each section makes exactly one point with supporting evidence
+- [ ] **Useful grouping**: Each section answers a reader question. Its conditions, evidence, and exceptions stay with the answer.
 - [ ] **Logical flow**: Sections follow a clear progression (cause → effect, problem → solution, chronological, or general → specific)
 - [ ] **No orphan sections**: Every section connects to the document's stated purpose
-- [ ] **Progressive disclosure**: Title + headers tell the full story; body adds depth
+- [ ] **Progressive disclosure**: In a long document, headings help readers find the part they need
 - [ ] **Lead not buried**: The conclusion or recommendation appears early, not at the end
 - [ ] **No fractal summaries**: Summaries appear once (at the top), not repeated per section
 - [ ] **No one-point dilution**: Each section adds new information, not a restatement of a previous point
@@ -63,7 +63,7 @@ Final polish for mechanical correctness.
 
 ## Section-by-Section Feedback Pattern
 
-When the user requests section-by-section feedback, this format can help. Otherwise return the requested revision with a concise summary of material changes:
+Use this format if the user asks for section-by-section feedback:
 
 ```
 ## Section: [Section Title]

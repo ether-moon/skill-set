@@ -28,7 +28,7 @@ Use progressive disclosure structure:
 ```
 Title / Summary (1-2 sentences)
   ├── Key points (scannable without reading body)
-  ├── Body sections (one claim per section)
+  ├── Body sections (one reader question per section)
   │   ├── Claim
   │   ├── Evidence / example
   │   └── Implication
@@ -36,7 +36,7 @@ Title / Summary (1-2 sentences)
 ```
 
 **Rules**:
-- Each section makes exactly one claim
+- Group claims that a reader needs together to make one decision
 - Claims flow logically (cause → effect, problem → solution, or chronological)
 - A reader who reads only the title and section headers should get the main argument
 
@@ -64,7 +64,7 @@ For each section in your outline:
 3. **Connect to next section** — ensure the last sentence creates a logical bridge
 
 **Per-section checks**:
-- Does this section make exactly one claim?
+- Can the reader find the claim and the conditions that govern it?
 - Is the claim supported by concrete evidence (not just assertion)?
 - Can I remove any sentence without weakening the argument?
 

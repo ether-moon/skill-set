@@ -37,7 +37,7 @@ Retain the final accept, reject, or retire decision. If a creator is unavailable
 
 Use deterministic validation first. Check affected structure, links, scripts, and fixtures with repository and host-provided validators where applicable. Run project-required checks; broader or repeated checks need a changed artifact, failure, or unresolved concern.
 
-Before any fresh model-backed worker, judge, optimizer, or other delegated model call, read [evaluation policy](reference/evaluation.md) and run `scripts/plan_eval_budget.py` for the approved plan. The default ceiling is 4 total calls and 100,000 projected tokens; it is a limit, not authorization. Do not start a call after a blocked or exhausted plan.
+Before any fresh model-backed worker, judge, optimizer, or other delegated model call, read [evaluation policy](reference/evaluation.md) and run `scripts/plan_eval_budget.py` for the approved plan. The planner uses Python 3 and its standard library. The default ceiling is 4 total calls and 100,000 projected tokens; it is a limit, not authorization. Do not start a call after a blocked or exhausted plan.
 
 Model stages stay separate: development smoke is candidate-only and single-trial; focused comparison needs a separately approved purpose and budget; a campaign covers full suites, repeated trials, or cross-model evaluation. Do not expand stages automatically. Continue an already approved plan without repeated confirmation, including only iteration explicitly included in that plan.
 

@@ -49,8 +49,8 @@ Preserve this contract through every pass. A clearer sentence is worse if it cha
 ## Draft
 
 1. Lead with the outcome or decision the reader needs.
-2. Build an outline whose headings carry the argument.
-3. Put one main claim in each section and support it with supplied evidence.
+2. Group material by the reader's task. Use headings when they help the reader locate a topic. A short note can lead with the action and keep its conditions in the same paragraph.
+3. Support each main claim with supplied evidence. Keep qualifications beside the claim they limit.
 4. Define technical terms on first use and keep one term per concept.
 5. State unknowns honestly instead of filling gaps.
 6. Run the rubric and source-fidelity check before returning the draft.
@@ -65,7 +65,7 @@ Work in this order:
 4. **Concision** — remove words and sections without losing meaning.
 5. **Fidelity** — compare every factual, numerical, normative, and technical claim with the source.
 
-Show material changes or a concise change summary when the user needs to review meaning, not only style.
+For a short note, start with paragraphs or a list. Add a subheading when readers would look up that topic separately. When asked for the revised text, return the usable document on its own. Flag an editorial decision separately only if the user requested feedback or a material uncertainty prevents a faithful revision.
 
 ## Acceptance Rubric
 

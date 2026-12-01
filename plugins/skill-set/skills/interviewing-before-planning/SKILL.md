@@ -22,7 +22,7 @@ The project is read-only evidence until the user starts implementation. This ski
 
 ## Ask
 
-Ask only about choices that change requirements, observable behavior, or a trade-off the user has not delegated. Leave ordinary implementation details to the agent and record them as Assumed.
+Ask only about choices that change requirements, observable behavior, or a trade-off the user has not delegated. Leave ordinary implementation details to the agent and record them as Assumed. Ground the guess in observed behavior. If the evidence shows a query but no execution plan or measurements, keep its performance impact open.
 
 Open every turn that asks a question with the current hypothesis and what is still unknown. Attach a guess to every question:
 
@@ -73,7 +73,7 @@ Keep one record per topic with these four headings and stable IDs:
 
 Confirmed holds only what the user decided. An accepted guess counts; silence, a vague reply, or a choice the user delegated ("you decide") does not. Record a delegated choice under Assumed and note that the user delegated it.
 
-While the interview is open, keep the record in a working file at `.skill-set/interviews/<topic>.md` under the project root, naming the topic in short kebab-case. Before every write to the working file, make sure `.skill-set/.gitignore` exists; if it does not, create it with the single line `*`. Git then ignores the whole directory, so the working record never enters a commit. Write both files with the file-editing tool, not a shell command. Create the working file when the record gains its first entry and update it each time an entry changes, not only at the end: the conversation can be compacted or continued in another session before the interview finishes. Between answers the file holds the record, so do not reprint the record after each answer. Print it in full once, with the plan.
+While the interview is open, keep the record in a working file at `.skill-set/interviews/<topic>.md` under the project root, naming the topic in short kebab-case. Before every write to the working file, make sure the record is covered by an ignore rule so it never enters a commit. If `.skill-set/.gitignore` is missing, create it with the single line `*`. If it exists but does not cover the record, preserve its entries and append `/interviews/` on a new line. If the record is already tracked, keep new interview notes in the conversation and report the tracked path. Write both files with the file-editing tool, not a shell command. Create the working file when the record gains its first entry and update it each time an entry changes, not only at the end: the conversation can be compacted or continued in another session before the interview finishes. Between answers the file holds the record, so do not reprint the record after each answer. Print it in full once, with the plan.
 
 ## Plan
 

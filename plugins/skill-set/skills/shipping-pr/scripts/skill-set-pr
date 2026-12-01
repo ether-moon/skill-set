@@ -4,6 +4,7 @@ set -euo pipefail
 
 PROGRAM=skill-set-pr
 SCHEMA_VERSION=2
+# GitHub can publish a new head before its checks appear in the API.
 REGISTRATION_GRACE_SECONDS=60
 SCRIPT_PATH=${BASH_SOURCE[0]}
 case "$SCRIPT_PATH" in

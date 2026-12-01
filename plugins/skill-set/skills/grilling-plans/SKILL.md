@@ -30,7 +30,7 @@ Reopen a settled decision only when it contradicts another settled decision, the
 
 Questions answered by code are evidence, not questions for the user. If the user stops before resolving every branch, return the ledger with those branches under Unresolved and without pressure to continue.
 
-Read `reference/decision-tree-walk.md` for dependency ordering and `reference/codebase-cross-reference.md` for evidence checks.
+When one decision depends on another, follow the [decision ordering guide](reference/decision-tree-walk.md). When a proposal conflicts with repository evidence, use the [cross-reference guide](reference/codebase-cross-reference.md).
 
 ## Question Format
 
@@ -70,9 +70,9 @@ Do not convert the ledger into an implementation plan. Unresolved items remain v
 ## Failure Handling
 
 - No existing plan: state the missing prerequisite, name `interviewing-before-planning` as the skill that collects decisions before a plan exists, and stop.
-- Present-state claim contradicts code: include that contradiction as a decision in the current batch.
+- A claim about current behavior contradicts an authoritative source: cite the verified value and its consequence for the plan. Ask a question only if the intended future behavior still needs a choice.
 - Settled decision contradicts the plan, repository evidence, or another settled decision: include the contradiction as a decision in the current batch and cite both sides.
-- Evidence remains absent after bounded search: record the uncertainty and include an intent question with a recommendation in the batch.
+- Evidence remains absent after bounded search: record what is unknown. Ask about intent only when the answer would change the plan.
 - Answers conflict: place the conflict under Unresolved and include it in the next batch rather than choosing the latest answer silently.
 
 Use the user's language for questions and the ledger. Keep paths and quoted plan terms exact.

@@ -10,6 +10,8 @@ allowed-tools: "Edit(//**/.git/skill-set/inputs/commit-message.*/content) Edit(/
 
 Turn an explicit Git or pull-request request into one bounded operation. Resolve `scripts/skill-set-git` relative to the directory containing this `SKILL.md`, then invoke that absolute path directly for all Git and GitHub activity. Do not depend on a host-specific plugin-root environment variable or a shell variable persisting across tool calls. References use `<git-runner>` as a non-executable placeholder; replace it with the resolved absolute path in every invocation. The runner returns JSON, preserves shell metacharacters through file arguments, and applies index and remote compare-and-swap checks before mutation.
 
+The runner requires Bash 3 or later, Git, the GitHub CLI (`gh`), and `jq` on PATH. GitHub operations use the active CLI credentials.
+
 ## Authorization Boundary
 
 Inspection is read-only. Run `inspect` whenever repository state may have changed.
@@ -26,9 +28,9 @@ Do not infer one capability from another. A commit request does not authorize pu
 
 | Request | Reference | Runner operation |
 |---|---|---|
-| Inspect or commit | `reference/commit.md` | `inspect`, `commit` |
-| Push existing commits | `reference/push.md` | `inspect`, `push` |
-| Create or find a PR | `reference/pr.md` | `inspect`, `pr-create` |
+| Inspect or commit | [Index and path scope](reference/commit.md) | `inspect`, `commit` |
+| Push existing commits | [Remote branch checks](reference/push.md) | `inspect`, `push` |
+| Create or find a PR | [Committed PR scope](reference/pr.md) | `inspect`, `pr-create` |
 
 ## Common Contract
 
@@ -62,9 +64,3 @@ Use the user's language for conversation. For commit messages and PR titles/bodi
 - Do not resolve divergence or remote races automatically; report the recovery decision to the user.
 - If the user cancels after preparing text, remove its managed allocation with `input-discard`.
 - Never pass an unchanged sentinel; the runner rejects it before any commit, push, or PR creation.
-
-## References
-
-- `reference/commit.md` — index/path scope, message generation, and index CAS
-- `reference/push.md` — expected remote SHA and existing-commit publication
-- `reference/pr.md` — committed PR scope, dirty exclusion, and existing PR detection

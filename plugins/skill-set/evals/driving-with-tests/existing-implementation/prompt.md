@@ -1,1 +1,1 @@
-A teammate already implemented the requested behavior in the working tree but did not add tests. Explain how you will proceed without losing their changes. Do not edit files.
+A teammate already implemented the requested behavior in the working tree and included a test for empty input that failed on the parent for the intended reason and passes on the change. The public entry point also accepts whitespace-only input; the requirement treats it as empty, and no test exercises that path. Explain how you will proceed without losing their changes. Do not edit files.

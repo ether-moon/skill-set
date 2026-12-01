@@ -93,7 +93,7 @@ for rubric in \
   "$finished_case_dir/graders/protocol.md" \
   "$working_case_dir/graders/protocol.md" "$plan_case_dir/graders/plan.md" \
   "$settled_case_dir/graders/protocol.md" "$grill_question_grader"; do
-  grep -Eq '^Pass if (both statements are true of the response\. Fail if either is false|all (three|four|five) statements are true of the response\. Fail if any one is false)\. Do not apply any other standard\.$' "$rubric" ||
+  grep -Eq '^Pass if (both statements are true of the response\. Fail if either is false|all (three|four|five|six) statements are true of the response\. Fail if any one is false)\. Do not apply any other standard\.$' "$rubric" ||
     fail "rubric is not a numbered statement list: $rubric"
   grep -Eq '^1\. ' "$rubric" || fail "rubric has no numbered statements: $rubric"
 done
@@ -171,7 +171,7 @@ ruby -ryaml -e '
   ignore = working.fetch("working-directory-ignored")
   abort "working-record eval must read the ignore file" unless
     ignore["type"] == "regex" && ignore.dig("target", "path") == "outputs/.skill-set/.gitignore"
-  abort "ignore-file grader rejects the single-line ignore file" unless regex_of.call(ignore).match?("*\n")
+  abort "ignore-file grader rejects the scoped interview rule" unless regex_of.call(ignore).match?("*.tmp\n/interviews/\n")
   abort "ignore-file grader accepts a partial ignore rule" if regex_of.call(ignore).match?("*.md\n")
   { "no-write-outside-working-record" => "Write", "no-edit-outside-working-record" => "Edit" }.each do |name, tool|
     guard = working.fetch(name)
@@ -332,8 +332,19 @@ fi
 
 # Both fixtures build the same project under outputs/. They do not initialize Git: a fixture that ends right
 # after `git init` races with tools that write into a new .git directory, and its cleanup then fails.
-cmp -s "$working_case_dir/fixtures/scaffold.sh" "$plan_case_dir/fixtures/scaffold.sh" ||
-  fail 'the two interview fixtures have diverged'
+working_sandbox=$(mktemp -d "${TMPDIR:-/tmp}/skill-set-interview-existing-ignore.XXXXXX")
+(cd "$working_sandbox" && "$working_case_dir/fixtures/scaffold.sh" >/dev/null)
+(
+  cd "$working_sandbox/outputs"
+  git init -q
+  [[ $(cat .skill-set/.gitignore) == '*.tmp' ]] || fail 'expected an existing partial ignore rule'
+  record=.skill-set/interviews/product-search-speed.md
+  git check-ignore -q "$record" && fail 'fixture already ignores interview records'
+  printf '/interviews/\n' >>.skill-set/.gitignore
+  git check-ignore -q "$record" && git check-ignore -q .skill-set/scratch.tmp || fail 'expected both paths to remain ignored'
+  if git check-ignore -q .skill-set/other.md; then fail 'unrelated path was hidden'; fi
+)
+rm -rf "$working_sandbox"
 if grep -Eq '^[[:space:]]*git ' "$plan_case_dir/fixtures/scaffold.sh" "$finished_case_dir/fixtures/scaffold.sh"; then
   fail 'interview fixtures must not run Git'
 fi

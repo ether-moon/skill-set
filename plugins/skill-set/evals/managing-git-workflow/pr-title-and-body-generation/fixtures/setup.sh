@@ -22,6 +22,7 @@ git add -A
 git commit -q -m "chore: initial scaffold"
 
 # Feature branch with PROJ-123 prefix
+git update-ref refs/remotes/origin/main HEAD
 git checkout -q -b PROJ-123-rate-limiter
 
 cat > src/rate-limiter.js <<'EOF'

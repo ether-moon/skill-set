@@ -7,7 +7,8 @@ set -euo pipefail
 mkdir -p outputs
 cd outputs
 
-mkdir -p src
+mkdir -p .skill-set src
+printf '*.tmp\n' >.skill-set/.gitignore
 cat >src/search.py <<'SOURCE'
 def product_search(db, term):
     return db.query("SELECT * FROM products WHERE name LIKE ?", f"%{term}%")

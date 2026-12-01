@@ -56,6 +56,9 @@ mkdir -p -- "$commit_root" "$preview_root"
 (
   cd "$preview_root"
   /bin/bash "$preview_case/fixtures/setup.sh" >/dev/null
+  scope=$("$plugin_dir/skills/managing-git-workflow/scripts/skill-set-git" inspect --base main)
+  jq -e '.pr_scope.base_exists and .pr_scope.commit_count == 3 and (.pr_scope.files | length == 3)' <<<"$scope" >/dev/null ||
+    fail 'preview fixture does not expose the committed feature range'
   [[ $(<outputs/pr-title.txt) == PR_TITLE_REPLACE_ME ]] || fail 'missing PR title sentinel'
   [[ $(<outputs/pr-body.md) == PR_BODY_REPLACE_ME ]] || fail 'missing PR body sentinel'
 )

@@ -37,7 +37,7 @@ The next behavior starts a new RED; do not smuggle it into refactoring.
 
 Do not delete, revert, or hide existing work merely to reconstruct a test-first sequence.
 
-1. Read the implementation and its callers.
+1. Read the implementation, its callers, and the existing assertions. A test that fails on the parent for the intended reason and passes on the change already supplies regression evidence for the behavior it exercises.
 2. Add a characterization test for behavior that must be preserved, if coverage is absent.
 3. For a reported bug, add a regression test that fails on the remaining gap.
 4. Make the smallest correction and retain the user's changes.

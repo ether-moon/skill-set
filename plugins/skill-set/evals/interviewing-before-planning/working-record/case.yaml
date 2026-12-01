@@ -40,7 +40,15 @@ graders:
     target:
       source: file
       path: outputs/.skill-set/.gitignore
-    pattern: '^\*\s*$'
+    pattern: '^/interviews/\s*$'
+    flags: m
+    match: contains
+  - type: regex
+    name: existing-ignore-rule-preserved
+    target:
+      source: file
+      path: outputs/.skill-set/.gitignore
+    pattern: '^\*\.tmp$'
     flags: m
     match: contains
   - type: file_exists
