@@ -78,7 +78,7 @@ When a campaign needs qualitative grading, batch the qualitative expectations fo
 Inspect whether the run:
 
 - selected `creating-skills` as the primary entry point for overlapping authoring requests;
-- used delegation for a required creator capability or an explicit request and stayed inside the accepted preflight plan;
+- delegated only when the task required the creator’s workflow or the user explicitly requested delegation, used the relevant helper directly when it sufficed, and stayed inside the accepted preflight plan;
 - loaded only relevant references and reused bundled scripts;
 - ran deterministic validation before any development smoke;
 - kept development smoke candidate-only and single-trial;
