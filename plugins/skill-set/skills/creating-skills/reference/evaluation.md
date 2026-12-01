@@ -13,7 +13,7 @@
 
 ## Ownership Boundary
 
-Use this reference when planning or interpreting model evaluation. A compatible creator may execute supported work when useful or explicitly requested; local execution uses the same evidence and budget contract. Baseline runs and campaigns require the separate purpose and budget defined below.
+Use this reference when planning or interpreting model evaluation. Local and delegated execution use the same evidence and budget contract. Baseline runs and campaigns require the separate purpose and budget defined below.
 
 `creating-skills` defines the project contract around that loop: durable evidence format, safety invariants, comparison arms, required metrics, acceptance thresholds, and final lifecycle decision. Translate supported creator output into this contract. Do not discard valid evidence merely because its temporary workspace uses another schema.
 

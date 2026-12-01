@@ -21,11 +21,13 @@ Distinguish **capability skill** guidance from **preference skill** policy; a sk
 
 Keep descriptions short and specific to selection. Put shared constraints in `SKILL.md` and conditional detail in references with clear reading conditions. Point to authoritative code, configuration, or document sections instead of copying their inventories. Preserve non-obvious contracts and rationale. Add scripts only when repeated or fragile deterministic work justifies them.
 
-When authoring durable artifacts, read [structure and content policy](reference/structure.md). Preserve project formats and content policies through the contract and policy gate, including English repository content and user-language runtime output.
+When authoring durable artifacts, read the [structure and content policy](reference/structure.md). Preserve project formats and content policies through the contract and policy gate, including English repository content and user-language runtime output.
+
+Fetch the [official authoring checklist](reference/structure.md#current-authoring-guidance) for a new skill, a substantial revision, or a review against current authoring standards. Consult the evaluation section of the same page when designing evaluations or reassessing a skill after a model change. Use one retrieval when both apply.
 
 ## Use a Creator When It Helps
 
-Use a compatible `skill-creator` when its supported structure, resource generation, or evaluation capabilities materially help, or when the user requests delegation. Handle self-contained edits directly even when a creator is available.
+Write ordinary skills and evaluation fixtures directly. When a task needs a creator-specific capability, such as generating host metadata, use the creator's relevant helper directly if it suffices. Delegate when the task needs the creator's workflow or the user explicitly requests delegation.
 
 When delegating, pass the target, required artifacts, relevant project policy, authority, and any approved model-call budget. Delegate supported work inside that budget. Inspect returned artifacts before filling gaps; do not duplicate valid work. Translate temporary creator formats into the project's durable layout.
 

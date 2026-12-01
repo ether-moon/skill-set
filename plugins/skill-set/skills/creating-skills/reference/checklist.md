@@ -12,7 +12,7 @@ Use only sections relevant to the requested work. A narrow edit with an explicit
 
 ## When Delegating
 
-- [ ] Delegation was useful or requested, and supplied project policy, artifact requirements, authority, and any approved model-call budget.
+- [ ] The creator received the project policy, artifact requirements, authority, and any approved model-call budget.
 - [ ] Valid returned work was inspected and preserved; temporary formats were translated to the project layout.
 
 ## When Running Model Evaluation
