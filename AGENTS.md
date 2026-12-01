@@ -173,7 +173,7 @@ How would you like to proceed?
 - Testing methodology (triggering, functional, performance)
 - Troubleshooting guide
 
-This document provides Anthropic's official best practices as complementary reference.
+The guidance below adapts Anthropic's authoring recommendations to this project's evaluation policy.
 
 ---
 
@@ -189,7 +189,7 @@ This document provides Anthropic's official best practices as complementary refe
 
 #### Test Across Models
 
-Verify Skills work with Claude Haiku, Sonnet, and Opus. What works for Opus may need more detail for Haiku.
+Test across target models when an approved portability campaign calls for it. Follow the [evaluation policy](plugins/skill-set/skills/creating-skills/reference/evaluation.md) for the scope and budget of model runs.
 
 ---
 
@@ -229,11 +229,11 @@ List required packages in SKILL.md and verify they're available in the code exec
 
 Create evaluations BEFORE extensive documentation to solve real problems rather than imagined ones:
 
-1. **Identify gaps**: Run Claude on representative tasks without the Skill
+1. **Identify gaps**: Use observed failures on representative tasks
 2. **Create evaluations**: Build scenarios that test these gaps
-3. **Establish baseline**: Measure performance without the Skill
+3. **Choose a baseline**: Include a no-skill arm when the approved comparison calls for it
 4. **Write minimal instructions**: Address the gaps
-5. **Iterate**: Execute evaluations, compare, refine
+5. **Iterate**: Refine the skill using evidence from the approved stage
 
 ### Iterative Development Pattern
 
@@ -272,7 +272,7 @@ Without the server prefix, Claude may fail to locate the tool.
 ## Additional Resources
 
 - **Primary methodology**: Use `creating-skills` skill for comprehensive skill creation
-- [Anthropic Official Best Practices](https://docs.claude.com/en/docs/agents-and-tools/agent-skills/best-practices)
+- [Anthropic Official Best Practices](https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices)
 - [Skills Overview](https://docs.claude.com/en/docs/agents-and-tools/agent-skills/overview)
 - [Project Repository](https://github.com/ether-moon/skill-set)
 

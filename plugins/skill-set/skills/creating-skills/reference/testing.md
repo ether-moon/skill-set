@@ -13,7 +13,7 @@
 
 ## Responsibility
 
-Use this reference when creating or changing behavioral cases. Apply the same evidence policy to local and delegated work. Delegate when useful or explicitly requested; a creator that cannot honor the approved preflight envelope may produce artifacts but must not launch model invocations.
+Use this reference when creating or changing behavioral cases. Apply the same evidence policy to local and delegated work. A creator that cannot honor the approved preflight budget may prepare artifacts but must not launch model invocations.
 
 ## Test in Layers
 
@@ -78,7 +78,7 @@ When a campaign needs qualitative grading, batch the qualitative expectations fo
 Inspect whether the run:
 
 - selected `creating-skills` as the primary entry point for overlapping authoring requests;
-- used delegation when useful or explicitly requested, and stayed inside the accepted preflight plan;
+- used delegation for a required creator capability or an explicit request and stayed inside the accepted preflight plan;
 - loaded only relevant references and reused bundled scripts;
 - ran deterministic validation before any development smoke;
 - kept development smoke candidate-only and single-trial;

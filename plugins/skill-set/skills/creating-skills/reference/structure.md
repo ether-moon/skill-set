@@ -3,6 +3,7 @@
 ## Table of Contents
 
 - [Ownership Boundary](#ownership-boundary)
+- [Current Authoring Guidance](#current-authoring-guidance)
 - [Durable Content Policy](#durable-content-policy)
 - [Portable Layout](#portable-layout)
 - [Naming](#naming)
@@ -14,6 +15,12 @@
 ## Ownership Boundary
 
 Apply these policies to authored artifacts, whether produced locally or by a creator. When delegating, supply the relevant policies as the project contract and validate the returned artifacts against them.
+
+## Current Authoring Guidance
+
+The [official authoring checklist](https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices#checklist-for-effective-skills) covers artifact quality. The same page describes [evaluation and iteration](https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices#evaluation-and-iteration). Consult another host's documentation only for an unresolved host-specific question.
+
+Apply the relevant recommendations within the project contract for layout, validation, and evaluation. Upstream examples of case counts and model coverage do not expand the approved evaluation budget. If the source cannot be fetched, complete the authorized local work and identify the missing source check. If the user requested a review against current guidance, report that part as outstanding.
 
 ## Durable Content Policy
 
