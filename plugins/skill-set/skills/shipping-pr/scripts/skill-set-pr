@@ -1882,9 +1882,9 @@ command_transition() {
     [[ $(jq -r 'length' <<<"$decision_records_json") -eq 0 ]] || \
       die unexpected_resolver_decision "Selected resolutions are valid only when resuming from awaiting_user." \
         "Record unresolved IDs now and pass selections on awaiting_user -> resolving."
-  elif [[ $(jq -r 'length' <<<"$decision_requests_json") -gt 0 ]]; then
-    die unexpected_decision_request "Decision requests are valid only for an ambiguous resolver result." \
-      "Remove --decision-request or return ambiguous to awaiting_user."
+  elif [[ $decision_request_count -gt 0 && "$from:$to:$resolver_result" != resolving:awaiting_user:partial-failure ]]; then
+    die unexpected_decision_request "Decision requests require a resolver awaiting user input." \
+      "Use ambiguous or partial-failure when pausing with unresolved decisions."
   elif [[ $from != awaiting_user && $(jq -r 'length' <<<"$decision_records_json") -gt 0 ]]; then
     die unexpected_resolver_decision "Selected resolutions are valid only when resuming from awaiting_user." \
       "Remove --resolver-decision or resume the recorded awaiting-user state."
@@ -1959,7 +1959,7 @@ command_transition() {
   local transition_now
   transition_now=$(now_epoch)
   if [[ $from == resolving ]]; then
-    if [[ $resolver_result == ambiguous ]]; then
+    if [[ $decision_request_count -gt 0 ]]; then
       resolution_json=$(jq -c --arg result "$resolver_result" --argjson finished_at "$transition_now" \
         --argjson requests "$decision_requests_json" \
         '.resolution + {result:$result,finished_at:$finished_at,

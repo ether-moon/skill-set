@@ -1117,8 +1117,13 @@ unsafe_gate=$(run_fail publish --pr 17 --expected-run-id "$run_id" --expected-he
 assert_equals unsafe_publication "$(jq -r .error.code <<<"$unsafe_gate")" "partial resolver executable gate"
 assert_equals 0 "$(count_log '^push ')" "partial resolver push count"
 assert_equals 0 "$(count_log '^pr comment ')" "partial resolver comment count"
+printf 'local resolver fix\n' >>"$repo/fixture.txt"
+git -C "$repo" commit -qam 'fix: preserve partial resolver work'
+partial_head=$(git -C "$repo" rev-parse HEAD)
+run_ok transition --pr 17 --from resolving --to awaiting_user --expected-run-id "$run_id" \
+  --resolver-attempt --resolver-result partial-failure --dry-run >/dev/null
 awaiting=$(run_ok transition --pr 17 --from resolving --to awaiting_user --expected-run-id "$run_id" \
-  --resolver-attempt --resolver-result partial-failure)
+  --resolver-attempt --resolver-result partial-failure --decision-request API-001)
 jq -e --arg path "$repo" '
   .status == "awaiting_user" and .resolution.worktree == $path and
   .resolution.branch != "" and .resolution.result == "partial-failure"
@@ -1126,6 +1131,15 @@ jq -e --arg path "$repo" '
 resumed_awaiting=$(run_ok init --pr 17 --repo owner/repo --resume)
 jq -e --arg path "$repo" '.resumed == true and .status == "awaiting_user" and .resolution.worktree == $path' \
   <<<"$resumed_awaiting" >/dev/null
+
+missing_decision=$(run_fail transition --pr 17 --from awaiting_user --to resolving --expected-run-id "$run_id")
+assert_equals resolver_decision_required "$(jq -r .error.code <<<"$missing_decision")" "partial result preserves decision gate"
+resumed=$(run_ok transition --pr 17 --from awaiting_user --to resolving --expected-run-id "$run_id" \
+  --resolver-decision 'API-001=preserve public contract')
+jq -e '.resolution.decisions == [{id:"API-001",selection:"preserve public contract"}]' <<<"$resumed" >/dev/null
+
+assert_equals "$partial_head" "$(git -C "$repo" rev-parse HEAD)" "partial recovery retains local commit"
+assert_equals "$head_sha" "$(cat "$MOCK_GH_HEAD_FILE")" "partial recovery leaves remote head pinned"
 
 make_fixture ambiguous-decision-resume
 export MOCK_GH_SCENARIO=fail

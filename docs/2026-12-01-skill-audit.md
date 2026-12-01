@@ -65,17 +65,17 @@ Each description identifies a task and its invocation cues. We reviewed the entr
 | Skill | Body lines | Selection cases | Task cases | Review outcome |
 |---|---:|---:|---:|---|
 | [autofixing-and-escalating](../plugins/skill-set/skills/autofixing-and-escalating/SKILL.md) | 122 | 16 | 2 | Linked the resolution contract at the handoff step. Borderline cases already have classification examples. |
-| [creating-skills](../plugins/skill-set/skills/creating-skills/SKILL.md) | 52 | 16 | 5 | Documented the budget planner runtime at its invocation. Evaluation, structure, and troubleshooting each have their own entry link. |
+| [creating-skills](../plugins/skill-set/skills/creating-skills/SKILL.md) | 52 | 16 | 5 | Documented the budget planner runtime and made the new-skill grader require a checklist retrieval attempt. Evaluation, structure, and troubleshooting each have their own entry link. |
 | [deliberating-with-peer-agents](../plugins/skill-set/skills/deliberating-with-peer-agents/SKILL.md) | 83 | 16 | 3 | Added a retention decision where peer agreement exceeds the approved scope. |
 | [driving-with-tests](../plugins/skill-set/skills/driving-with-tests/SKILL.md) | 93 | 16 | 7 | Linked test design at layer selection and removed the duplicate reading list. |
 | [grilling-plans](../plugins/skill-set/skills/grilling-plans/SKILL.md) | 72 | 16 | 3 | Linked evidence checks and decision ordering at their respective decision points. |
 | [guarding-agent-directives](../plugins/skill-set/skills/guarding-agent-directives/SKILL.md) | 44 | 16 | 4 | Kept the five review questions and the linked worked examples for uncertain judgments. |
 | [improving-architecture](../plugins/skill-set/skills/improving-architecture/SKILL.md) | 52 | 16 | 2 | Kept the worked module examples and deletion test beside the choice they inform. |
-| [interviewing-before-planning](../plugins/skill-set/skills/interviewing-before-planning/SKILL.md) | 102 | 16 | 5 | Kept the interview sequence and its distinction between a confirmed choice, an assumption, and an open question. |
+| [interviewing-before-planning](../plugins/skill-set/skills/interviewing-before-planning/SKILL.md) | 102 | 16 | 5 | The saved plan identifies a tracked working record so a later session can recognize completion without editing that record. |
 | [managing-git-workflow](../plugins/skill-set/skills/managing-git-workflow/SKILL.md) | 60 | 16 | 2 | Documented the runner dependencies and linked each operation to its scope rules directly from the selection table. |
 | [re-explain-clearly](../plugins/skill-set/skills/re-explain-clearly/SKILL.md) | 35 | 16 | 4 | Added a before-and-after explanation of a timeout that preserves uncertainty about the write. |
 | [reviewing-with-peer-agents](../plugins/skill-set/skills/reviewing-with-peer-agents/SKILL.md) | 83 | 16 | 3 | Added a finding that can be dismissed only after tracing the handler through its callers. |
-| [shipping-pr](../plugins/skill-set/skills/shipping-pr/SKILL.md) | 172 | 16 | 5 | Documented the runner prerequisites and explained the check-registration delay beside the default. |
+| [shipping-pr](../plugins/skill-set/skills/shipping-pr/SKILL.md) | 172 | 16 | 5 | Documented the jq 1.6 prerequisite and check-registration delay. Added decision capture and resume for a partial failure with unresolved choices. |
 | [writing-clear-prose](../plugins/skill-set/skills/writing-clear-prose/SKILL.md) | 96 | 16 | 3 | Kept the drafting and revision references and the short-note guidance described above. |
 | [writing-korean-clearly](../plugins/skill-set/skills/writing-korean-clearly/SKILL.md) | 40 | 16 | 5 | Kept the worked Korean revisions and their English explanations of what changed. |
 | [zooming-out-on-code](../plugins/skill-set/skills/zooming-out-on-code/SKILL.md) | 50 | 16 | 1 | Replaced placeholder fields with a complete reservation-service map showing caller, dependency, sibling, and a deployment unknown. |
