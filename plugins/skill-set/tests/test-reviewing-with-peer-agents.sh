@@ -55,11 +55,22 @@ grep -Fq 'push: false' "$skill_file" || \
 grep -Fq 'comment: false' "$skill_file" || \
   fail 'peer review must not authorize public comments'
 
+grep -Fq 'Codex, Claude, and Antigravity (agy)' "$skill_file" || \
+  fail 'peer review must name the default roster'
+grep -Fq 'a single named reviewer is a complete roster' "$skill_file" || \
+  fail 'peer review must accept a single named reviewer'
+grep -Fq 'use that many sessions from the available default providers' "$skill_file" || \
+  fail 'peer review must honor a requested reviewer count'
+grep -Fq 'while at least one reviewer remains' "$skill_file" || \
+  fail 'peer review must continue while one reviewer remains'
+grep -Fq 'pass no model override' "$skill_file" || \
+  fail 'peer review must use each provider default model'
+
 [[ ! -e $skill_dir/scripts/peer-review.sh ]] || \
   fail 'legacy vendor CLI runner must not be restored'
 [[ ! -e $skill_dir/reference/cli-commands.md ]] || \
   fail 'legacy vendor CLI command reference must not be restored'
-if grep -Eiq '(^|[^[:alnum:]_-])(orca|spawn_agent|Agent tool|Task tool|codex[[:space:]]+exec|claude[[:space:]]+-p|gemini[[:space:]]+-p|peer-review\.sh)([^[:alnum:]_-]|$)' "$skill_file"; then
+if grep -Eiq '(^|[^[:alnum:]_-])(orca|spawn_agent|Agent tool|Task tool|codex[[:space:]]+exec|claude[[:space:]]+-p|agy[[:space:]]+(-p|-i|--print|--prompt|--prompt-interactive)|peer-review\.sh)([^[:alnum:]_-]|$)' "$skill_file"; then
   fail 'skill must not prescribe a review tool or command'
 fi
 

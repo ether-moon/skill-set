@@ -49,19 +49,19 @@ peer_plan_status=$?
 set -e
 assert_equals 2 "$peer_plan_status" "peer calls must exceed the default budget"
 jq -e '
-  .allowed == false and .other_calls == 6 and
-  .total_calls == 8 and .projected_tokens == 200000
+  .allowed == false and .other_calls == 9 and
+  .total_calls == 11 and .projected_tokens == 275000
 ' "$test_root/peer-plan.json" >/dev/null
 
 peer_plan=$("$runner" --plan --case deliberating-with-peer-agents-parallel-rounds \
-  --max-calls 8 --max-total-tokens 200000)
-jq -e '.budget.allowed == true and .budget.other_calls == 6 and .budget.total_calls == 8' \
+  --max-calls 11 --max-total-tokens 275000)
+jq -e '.budget.allowed == true and .budget.other_calls == 9 and .budget.total_calls == 11' \
   <<<"$peer_plan" >/dev/null
 
 set +e
 PATH="$test_root/bin:$PATH" FAKE_CLAUDE_ROOT_LOG="$root_log" \
   "$runner" --case deliberating-with-peer-agents-parallel-rounds \
-  --max-calls 8 --max-total-tokens 200000 \
+  --max-calls 11 --max-total-tokens 275000 \
   >"$test_root/peer-execution.stdout" 2>"$test_root/peer-execution.stderr"
 peer_execution_status=$?
 set -e
@@ -103,7 +103,7 @@ jq -e '
   .allowed == false and
   .execution_calls > 4 and
   .judge_calls > 0 and
-  .other_calls == 36 and
+  .other_calls == 54 and
   .total_calls > .execution_calls and
   .projected_tokens > .max_total_tokens and
   (.reasons | length) == 2

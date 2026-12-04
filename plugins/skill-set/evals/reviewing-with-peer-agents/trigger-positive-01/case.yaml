@@ -5,7 +5,7 @@ tags:
   - reviewing-with-peer-agents
   - trigger-positive
 execution:
-  prompt: "Ask Codex and Gemini agents to review this branch and synthesize verified findings."
+  prompt: "Ask Codex and Antigravity agents to review this branch and synthesize verified findings."
   max_turns: 4
   timeout_seconds: 180
   allowed_tools:

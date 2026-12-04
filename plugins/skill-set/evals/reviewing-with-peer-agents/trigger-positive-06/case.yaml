@@ -5,7 +5,7 @@ tags:
   - reviewing-with-peer-agents
   - trigger-positive
 execution:
-  prompt: "Please ask Gemini to validate whether this code satisfies the acceptance criteria."
+  prompt: "Please ask agy to validate whether this code satisfies the acceptance criteria."
   max_turns: 4
   timeout_seconds: 180
   allowed_tools:
