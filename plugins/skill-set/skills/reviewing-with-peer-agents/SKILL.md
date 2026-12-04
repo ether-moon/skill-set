@@ -1,6 +1,6 @@
 ---
 name: reviewing-with-peer-agents
-description: Delegates technical review to independent peer agents, validates their findings, and routes actionable results through bounded autofixing and decision escalation. Use when the user explicitly asks Codex, Claude, Gemini, another model, peer LLMs, or a second opinion to review or validate work; not for an ordinary single-agent review or repeated collaborative design debate.
+description: Delegates technical review to independent peer agents, validates their findings, and routes actionable results through bounded autofixing and decision escalation. Use when the user explicitly asks Codex, Claude, Antigravity (agy), another model, peer LLMs, or a second opinion to review or validate work; not for an ordinary single-agent review or repeated collaborative design debate.
 ---
 
 # Reviewing with Peer Agents
@@ -11,7 +11,7 @@ Use this skill only after an explicit request for another model or agent's revie
 
 Use `deliberating-with-peer-agents` when the requested outcome is a joint proposal developed through repeated reciprocal debate. Do not turn an independent review into an unrequested debate loop.
 
-Choose the available review mechanism at runtime from the current environment and project instructions. This skill defines no tool, command, API, transport, authentication flow, or output plumbing for requesting a review. If no suitable mechanism is available, stop and report that the requested independent review is unavailable in the current session.
+Choose the available review mechanism at runtime from the current environment and project instructions. This skill defines no tool, command, API, transport, authentication flow, or output plumbing for requesting a review; the command names in the default roster only signal availability. If no suitable mechanism is available, stop and report that the requested independent review is unavailable in the current session.
 
 Reviewers are read-only. They must not edit files or mutate external state while gathering independent findings. Resolution happens only after the primary agent verifies and normalizes their responses.
 
@@ -41,7 +41,7 @@ Return only evidence-backed findings, ordered by severity, with location,
 impact, reasoning, and the smallest credible fix. State explicitly if you find none.
 ```
 
-Use the reviewers the user named. For a generic peer-review request, choose available independent peer agents suited to the task. When the host supports safe parallel delegation, run independent reviews in parallel. Do not add reviewers, retries, or model comparisons beyond the user's request merely to seek consensus.
+Use the reviewers the user named; an explicit reviewer list replaces the default roster, and a single named reviewer is a complete roster. When the user asks for a number of reviewers without naming providers, such as one independent LLM or a second opinion, use that many sessions from the available default providers. For a plural or open-ended peer-review request, use one independent session for each available default provider: Codex, Claude, and Antigravity (agy). A provider is available when the current environment can start an independent session for it, such as through its installed `codex`, `claude`, or `agy` command or a host delegation mechanism for that provider. When the user names no model for a provider, use the default model configured in that provider's CLI or host and pass no model override. Before dispatch, report the roster and each skipped default provider; a skipped default provider does not fail the review while at least one reviewer remains. If no default provider is available, report which are missing and stop without substituting your own review. When the host supports safe parallel delegation, run independent reviews in parallel. Do not add reviewers, retries, or model comparisons beyond the user's request merely to seek consensus.
 
 Preserve provider and model selections expressed in natural language. Record requested identities and actual session/model metadata where observable; label unknown models explicitly. Do not infer an exact model from a host name.
 
@@ -53,7 +53,7 @@ Build one normalized finding set:
 
 1. Order findings by impact, with location, evidence, recommendation, and reviewer attribution.
 2. Merge duplicates without erasing meaningful disagreement or uncertainty.
-3. List reviewer failures, unavailable requested reviewers, and scope limitations.
+3. List reviewer failures, unavailable requested reviewers, skipped default providers, and scope limitations.
 4. If no verified finding remains, say so and name residual testing or context gaps.
 
 For a disputed finding, retain each reviewer's position, evidence, and conditions in the normalized input sent to resolution. Separate a source-verified factual correction from an unresolved trade-off. Neither reviewer agreement nor the coordinator's recommendation is a user decision.

@@ -1,6 +1,6 @@
 ---
 name: deliberating-with-peer-agents
-description: Develops designs, implementation plans, and research through parallel independent proposals, repeated peer debate, and evidence-based synthesis. Use when the user wants multiple agents or models to work on the same requirements, exchange objections over several rounds, and reach a joint proposal with attributed decisions; not for a single-agent plan or an independent review of existing work without iterative debate.
+description: Develops designs, implementation plans, and research through parallel independent proposals, repeated peer debate, and evidence-based synthesis. Use when the user wants one or more peer agents or models to work on the same requirements, exchange objections over several rounds, and reach a joint proposal with attributed decisions; not for a plan written without a peer or an independent review of existing work without iterative debate.
 ---
 
 # Deliberating with Peer Agents
@@ -8,6 +8,8 @@ description: Develops designs, implementation plans, and research through parall
 ## Scope and Authority
 
 Coordinate peers to solve the same task independently, challenge one another, and produce a usable proposal. The coordinator owns evidence checks, synthesis, and tracking user decisions; participants own their attributed proposals and responses.
+
+With a single peer, the coordinator also acts as that peer's counterpart: write its own complete proposal before reading the peer's, exchange the rounds with the peer, and label every coordinator position as its own. A peer–coordinator agreement is reported as such, not as agreement among independent peers.
 
 Participants are read-only: they may inspect authorized sources but must not edit project files, implement the proposal, publish, or mutate external state. The coordinator may write a requested planning artifact within the user's scope. Agreement does not authorize implementation, publication, or a policy change. Do not invoke `autofixing-and-escalating` merely because peers propose design alternatives.
 
@@ -17,9 +19,9 @@ For independent findings on existing work without repeated debate, use `reviewin
 
 Accept provider, host, and model selections in natural language; do not require a configuration file or command syntax. Treat names as requested identities, not interchangeable role labels.
 
-- With no participants specified, use exactly two independent sessions: one Codex and one Claude. Use each environment's configured default model; do not hard-code a model version.
-- An explicit participant list replaces the default pair. Preserve requested provider/model pairs, counts, and settings. Do not append an unrequested default participant.
-- If only a provider or host is named, use its configured default model and disclose that choice. Resolve model aliases from runtime metadata. Ask only when an unresolved identity or count changes the requested participants; an explicit single participant cannot perform reciprocal debate.
+- With no participants specified, use one independent session for each available default provider: Codex, Claude, and Antigravity (agy). A provider is available when the current environment can start an independent session for it and continue that session for follow-up exchanges, such as through its installed `codex`, `claude`, or `agy` command or a host delegation mechanism for that provider. These command names only signal availability; they are not invocation instructions. Skip an unavailable default provider and report it. If only one is available, deliberate with that single peer; if none is available, report which are missing and do not start. When the user names no model for a provider, use the default model configured in that provider's CLI or host and pass no model override. Do not hard-code a model version.
+- An explicit participant list replaces the default roster. Preserve requested provider/model pairs, counts, and settings. Do not append an unrequested default participant.
+- If only a provider or host is named, use that same configured default and disclose that choice. Resolve model aliases from runtime metadata. Ask only when an unresolved identity or count changes the requested participants. An explicit single participant is valid and uses the single-peer exchange.
 - Before dispatch, report each session's requested identity and resolved provider/host/model where observable. Label an unreported model as unknown rather than inferring it from the host name. Retain session identifiers for attribution and follow-up.
 
 Choose an available delegation mechanism from the current host and project instructions. Verify that it supports the requested identities, concurrent sessions, and follow-up exchanges. This skill prescribes no CLI, API, authentication flow, or vendor-specific adapter. Do not impersonate a missing model with a local persona or silently substitute providers. If the mechanism cannot meet the request, report the exact limitation and ask only for a concrete change needed to proceed.
@@ -30,7 +32,7 @@ Share only relevant artifacts and observable rationale. Do not request or transm
 
 ## Set a Bounded Exchange
 
-Default to one independent proposal turn followed by two reciprocal debate rounds per participant. Two rounds let peers first challenge alternatives, then respond to those challenges and test a candidate synthesis. With the default pair this is six participant calls in two sessions; the coordinator is not an extra peer.
+Default to one independent proposal turn followed by two reciprocal debate rounds per participant. Two rounds let peers first challenge alternatives, then respond to those challenges and test a candidate synthesis. Each participant takes three calls: three for a single peer, six for two, and nine for the full default roster. The coordinator is not an extra peer and its own proposal and responses add no peer calls.
 
 State the roster and round limit before starting. Honor the user's explicit round, time, and call limits and any applicable execution budget. Count follow-up turns and retries, not just session creation. If a supplied limit cannot cover the workflow, resolve that conflict before dispatch. An invocation authorizes the normal bounded workflow within host policy; do not repeatedly ask to continue approved rounds.
 
@@ -80,7 +82,7 @@ For example, both peers may favor keeping raw events for 90 days while the appro
 
 Return the resulting design, plan, or research synthesis, the participant identities and completed rounds, major revisions and their evidence, remaining dissent, and user decisions. Include implementation steps and validation criteria when planning; do not describe those checks as already executed. If no decision remains, deliver the completed proposal without a generic approval question.
 
-- **Unavailable participant or failed turn:** report the affected identity, session, and stage. Preserve completed work as partial evidence. Do not call a one-participant result a completed debate; request a replacement or reduced scope only when needed to continue.
+- **Unavailable participant or failed turn:** report the affected identity, session, and stage. Preserve completed work as partial evidence. Do not call a result without any completed peer exchange a completed deliberation. When the roster shrinks, disclose that the remaining exchange covers fewer peers than requested; request a replacement or reduced scope only when needed to continue.
 - **Lost session:** disclose the loss. A replacement with a supplied transcript is not the original independent session and requires a revised execution allowance.
 - **Missing evidence or deadlock:** stop at the agreed limit, retain the strongest supported alternatives, and give a conditional recommendation and the evidence or user decision that would resolve it.
 - **Changed requirements or sources:** identify invalidated conclusions before reusing them. Reopen only affected issues within remaining authority and budget.

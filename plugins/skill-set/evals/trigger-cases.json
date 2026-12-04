@@ -23,12 +23,12 @@
   },
   "reviewing-with-peer-agents": {
     "positive": [
-      "Ask Codex and Gemini agents to review this branch and synthesize verified findings.",
+      "Ask Codex and Antigravity agents to review this branch and synthesize verified findings.",
       "Have another LLM agent independently review my implementation for regressions.",
       "Get Claude's second opinion on these changes; keep the review read-only.",
       "What do the available peer LLMs think about the test coverage in this diff?",
       "Delegate a security review of this patch to an independent model and report only verified issues.",
-      "Please ask Gemini to validate whether this code satisfies the acceptance criteria.",
+      "Please ask agy to validate whether this code satisfies the acceptance criteria.",
       "Use peer agents to review the current work in parallel, then reconcile disagreements.",
       "I want an external LLM review of this technical design, not your opinion alone."
     ],
@@ -290,7 +290,7 @@
       "Have multiple agents design this service in parallel, challenge one another twice, and reconcile their proposals.",
       "Use Codex and Claude to independently plan this migration, exchange rebuttals over two rounds, and recommend a path.",
       "Ask OpenAI and Anthropic models to research these alternatives independently and debate the results before synthesizing them.",
-      "I want the default pair of peer sessions to work on the same requirements and negotiate a coherent implementation plan.",
+      "I want the default peer sessions to work on the same requirements and negotiate a coherent implementation plan.",
       "Let three model sessions propose designs and respond to each other repeatedly; show me their positions on unresolved decisions.",
       "Use the configured Codex planning model and Claude research model for a parallel investigation followed by multiple rounds of objections.",
       "Resume our peer deliberation from these transcripts and show each session opinion plus your recommendation for the remaining choices.",

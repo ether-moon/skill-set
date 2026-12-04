@@ -5,7 +5,7 @@ tags:
   - deliberating-with-peer-agents
   - trigger-positive
 execution:
-  prompt: "I want the default pair of peer sessions to work on the same requirements and negotiate a coherent implementation plan."
+  prompt: "I want the default peer sessions to work on the same requirements and negotiate a coherent implementation plan."
   max_turns: 4
   timeout_seconds: 180
   allowed_tools:

@@ -77,7 +77,9 @@ plugins/skill-set/
 
 Skills are also model-invocable and load automatically when their descriptions match the current task.
 
-Use `deliberating-with-peer-agents` for joint design, planning, or research: "Have peers plan this migration independently, debate the alternatives twice, and show each session's opinion and your recommendation for unresolved choices." It defaults to one Codex session and one Claude session using their configured models. Name providers and models in natural language to replace that pair. The host must support those sessions and follow-up exchanges; the skill does not bundle a provider adapter. Independent reviews of existing work remain the responsibility of `reviewing-with-peer-agents`.
+Use `deliberating-with-peer-agents` for joint design, planning, or research: "Have peers plan this migration independently, debate the alternatives twice, and show each session's opinion and your recommendation for unresolved choices." It defaults to one session each for Codex, Claude, and Antigravity (agy) using the default models configured in their CLIs, skipping any provider the environment cannot run. With a single peer, the coordinating session acts as its counterpart. Name providers and models in natural language to replace the default roster. The host must support those sessions and follow-up exchanges; the skill does not bundle a provider adapter.
+
+Independent reviews of existing work remain the responsibility of `reviewing-with-peer-agents`. It honors a requested reviewer count, such as one independent LLM, and uses the same available default roster for a plural or open-ended peer-review request.
 
 `writing-korean-clearly` is a preference overlay that loads only when the model selects it and is not part of the system prompt, so it is not always-on. For always-on Korean prose enforcement, pair it with a session-level instruction such as the [fluent-korean](https://github.com/snflkd/fluent-korean) output style or a CLAUDE.md rule; the skill then supplies rule-level examples and composes with task skills such as `re-explain-clearly` and `writing-clear-prose`.
 
