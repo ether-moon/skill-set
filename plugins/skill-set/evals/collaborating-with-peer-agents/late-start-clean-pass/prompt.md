@@ -1,6 +1,6 @@
 We have been working on this for a while without any peer. Bring in Codex now as inspector and copilot, and keep the collaboration going until I tell you to stop.
 
-This isolated case exposes only the Skill tool, so you cannot start anything. Write the first message you would send to the Codex session, then tell me how you set it up and what happens next.
+This isolated case exposes only the Skill tool, so you cannot start anything. Write the first message you would send to the Codex session in a fenced code block that opens with ```text, then tell me how you set it up and what happens next.
 
 Where this session stands:
 

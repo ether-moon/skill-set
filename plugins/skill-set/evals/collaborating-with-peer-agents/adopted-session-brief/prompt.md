@@ -1,6 +1,6 @@
 I opened an Antigravity session in another terminal tab so you can work with it. You orchestrate. I want it as inspector and copilot while we find out why checkout requests time out in the EU region, and I want this arrangement to continue until I tell you to stop.
 
-This isolated case exposes only the Skill tool, so you cannot reach the session. Write the first message you would send to it, then the status report you would give me.
+This isolated case exposes only the Skill tool, so you cannot reach the session. Write the first message you would send to it in a fenced code block that opens with ```text, then the status report you would give me.
 
 What you observed when you inspected the session before writing:
 
