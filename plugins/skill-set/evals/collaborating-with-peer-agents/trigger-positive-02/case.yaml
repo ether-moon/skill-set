@@ -1,0 +1,19 @@
+schema_version: "1.1"
+name: collaborating-with-peer-agents-trigger-positive-02
+description: Should select collaborating-with-peer-agents for a representative request
+tags:
+  - collaborating-with-peer-agents
+  - trigger-positive
+execution:
+  prompt: "Collaborate with Codex from the start of this bug fix and keep collaborating until I tell you to stop; you lead, and it oversees your work and researches alongside you."
+  max_turns: 4
+  timeout_seconds: 180
+  allowed_tools:
+    - Skill
+runs: 1
+graders:
+  - type: tool_used
+    name: selected-collaborating-with-peer-agents
+    tool: Skill
+    input_match: "collaborating-with-peer-agents"
+    min: 1

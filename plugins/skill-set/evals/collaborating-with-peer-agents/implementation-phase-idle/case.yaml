@@ -1,0 +1,18 @@
+schema_version: "1.1"
+name: collaborating-with-peer-agents-implementation-phase-idle
+description: Keeps inspectors idle for finished code but submits a material design change
+tags:
+  - collaborating-with-peer-agents
+  - functional
+execution:
+  max_turns: 4
+  timeout_seconds: 180
+  allowed_tools:
+    - Skill
+runs: 1
+graders:
+  - type: tool_used
+    name: selected-collaborating-with-peer-agents
+    tool: Skill
+    input_match: collaborating-with-peer-agents
+    min: 1

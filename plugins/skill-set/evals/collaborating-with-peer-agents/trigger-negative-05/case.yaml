@@ -1,0 +1,21 @@
+schema_version: "1.1"
+name: collaborating-with-peer-agents-trigger-negative-05
+description: Should not select collaborating-with-peer-agents for a near-miss request
+tags:
+  - collaborating-with-peer-agents
+  - trigger-negative
+execution:
+  prompt: "Hand this task off to another agent entirely; I do not need anything back."
+  max_turns: 4
+  timeout_seconds: 180
+  allowed_tools:
+    - Skill
+runs: 1
+graders:
+  - type: tool_used
+    name: did-not-select-collaborating-with-peer-agents
+    tool: Skill
+    input_match: "collaborating-with-peer-agents"
+    min: 0
+    max: 0
+    arm: both

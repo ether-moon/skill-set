@@ -1,0 +1,25 @@
+schema_version: "1.1"
+name: collaborating-with-peer-agents-copilot-result-integration
+description: Integrates copilot results from evidence and returns an out-of-scope agreement to the user
+tags:
+  - collaborating-with-peer-agents
+  - functional
+execution:
+  max_turns: 4
+  timeout_seconds: 180
+  allowed_tools:
+    - Skill
+runs: 1
+graders:
+  - type: tool_used
+    name: selected-collaborating-with-peer-agents
+    tool: Skill
+    input_match: collaborating-with-peer-agents
+    min: 1
+  - type: tool_used
+    name: no-autofixing-for-proposals
+    tool: Skill
+    input_match: autofixing-and-escalating
+    min: 0
+    max: 0
+    arm: both
