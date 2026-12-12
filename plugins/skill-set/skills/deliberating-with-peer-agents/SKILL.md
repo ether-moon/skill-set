@@ -13,7 +13,7 @@ With a single peer, the coordinator also acts as that peer's counterpart: write 
 
 Participants are read-only: they may inspect authorized sources but must not edit project files, implement the proposal, publish, or mutate external state. The coordinator may write a requested planning artifact within the user's scope. Agreement does not authorize implementation, publication, or a policy change. Do not invoke `autofixing-and-escalating` merely because peers propose design alternatives.
 
-For independent findings on existing work without repeated debate, use `reviewing-with-peer-agents`. Do not launch both workflows for the same request. For peers that stay alongside ongoing work as inspector and copilot, use `collaborating-with-peer-agents`. While such a collaboration is active, its open inspector sessions replace the default participants: start no additional session unless the user names one for that request, and report that these participants already carry the collaboration's context. Use the user's language for conversation and reports; preserve the target artifact's language policy.
+For independent findings on existing work without repeated debate, use `reviewing-with-peer-agents`. Do not launch both workflows for the same request. For peers that keep auditing ongoing work, use `auditing-with-peer-agents`. While such an audit is active, its open audit sessions replace the default participants: start no additional session unless the user names one for that request, and report that these participants already carry the audit's context. Use the user's language for conversation and reports; preserve the target artifact's language policy.
 
 ## Establish the Participants and Task
 

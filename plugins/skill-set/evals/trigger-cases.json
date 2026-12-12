@@ -40,7 +40,7 @@
       "Have Codex and Claude independently design a retry policy, debate each other over several rounds, and produce a joint proposal.",
       "Ask a human teammate to review this pull request.",
       "Summarize the existing review comments without requesting another review.",
-      "Keep Codex beside you as inspector and copilot for this whole session until I tell you to stop."
+      "Keep Codex watching this whole session as an auditor until I tell you to stop."
     ]
   },
   "creating-skills": {
@@ -329,15 +329,15 @@
       "Give me a module map of the billing package before I read the plan."
     ]
   },
-  "collaborating-with-peer-agents": {
+  "auditing-with-peer-agents": {
     "positive": [
-      "I opened an agy session in another terminal tab. Work with it on this outage: you orchestrate, and have it look for causes and fixes in parallel while you work.",
-      "Collaborate with Codex from the start of this bug fix and keep collaborating until I tell you to stop; you lead, and it oversees your work and researches alongside you.",
-      "Bring in a peer agent as inspector and copilot for this session: it should check your plans and conclusions and independently research improvements.",
-      "Use the default peer sessions as read-only co-investigators while you fix the flaky checkout test, and cross-check what they find against your own analysis.",
-      "Team up with another model on this migration from the beginning; I want it supervising your decisions and proposing alternatives while you drive the work.",
-      "Keep Claude and Antigravity alongside you throughout this performance investigation and manage what each one looks into.",
-      "There is a Codex session already open for this repo. Give it an oversight and research role, keep it off work other agents own, and fold its findings into what you are doing.",
+      "I opened an agy session in another terminal tab. Have it audit this session while you work on the outage: it should watch what you do and flag what you get wrong.",
+      "Keep Codex auditing this bug fix from the start until I tell you to stop; it watches your work and researches the same questions on its own.",
+      "Bring in a peer agent to watch this session: it should check your plans and conclusions against its own independent research and object when they differ.",
+      "Use the default peer sessions as read-only auditors while you fix the flaky checkout test, and have them point out anything you get wrong.",
+      "Team up with another model on this migration from the beginning; I want it overseeing your decisions and telling you when it disagrees while you drive the work.",
+      "Keep Claude and Antigravity alongside you throughout this performance investigation as independent auditors of your research.",
+      "There is a Codex session already open for this repo. Make it an audit session for your work, keep it off work other agents own, and answer what it raises.",
       "From now on, run everything in this session with a peer model watching over your work and investigating in parallel, until I explicitly end it."
     ],
     "negative": [

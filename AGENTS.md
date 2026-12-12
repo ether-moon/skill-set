@@ -15,8 +15,8 @@ Runtime totals: **16 skills, 7 legacy commands, 4 PR agents, 0 hooks, 0 MCP serv
 
 | Skill | Description |
 |---|---|
+| `auditing-with-peer-agents` | Keeps independent read-only peer agent sessions auditing the current session until the user ends the audit. |
 | `autofixing-and-escalating` | Classifies actionable findings from linters, tests, security scans, audits, and PR reviews, automatically applies unambiguous fixes, and pauses only for decisions required by ambiguous findings before applying the complete chosen resolution. |
-| `collaborating-with-peer-agents` | Keeps independent read-only peer agent sessions working alongside the current session as inspector and copilot until the user ends the collaboration. |
 | `creating-skills` | Creates, revises, and evaluates agent skills. |
 | `deliberating-with-peer-agents` | Develops designs, implementation plans, and research through parallel independent proposals, repeated peer debate, and evidence-based synthesis. |
 | `driving-with-tests` | Guides implementation and verification through Orient, Red/Green/Refactor, Probe, and Guard. |

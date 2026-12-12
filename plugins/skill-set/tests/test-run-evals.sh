@@ -232,8 +232,8 @@ jq -e '
 
 # Exercise the campaign adapter with cases whose traces it supports.
 # The mock campaign plans the whole suite: three arms per case plus judge calls.
-# 294 cases project 1059 calls, so the limit leaves room for about two more skills.
-# Raise it when new cases push the plan past it; it authorizes no real model call.
+# 330 cases project 1209 calls, so the limits leave room for about two more skills.
+# Raise them when new cases push the plan past them; they authorize no real model call.
 cp -R -- "$plugin_dir" "$test_root/campaign-candidate"
 rm -rf -- "$test_root/campaign-candidate/evals/deliberating-with-peer-agents/parallel-rounds"
 PATH="$test_root/bin:$PATH" FAKE_CLAUDE_ROOT_LOG="$root_log" \
@@ -242,8 +242,8 @@ PATH="$test_root/bin:$PATH" FAKE_CLAUDE_ROOT_LOG="$root_log" \
     --candidate "$test_root/campaign-candidate" \
     --reason 'Run the explicitly approved release campaign.' \
     --runs 1 \
-    --max-calls 1200 \
-    --max-total-tokens 30000000 \
+    --max-calls 1350 \
+    --max-total-tokens 33750000 \
     --output-dir "$test_root/campaign-results" \
     --model haiku \
     --judge-model sonnet >/dev/null

@@ -1,0 +1,18 @@
+schema_version: "1.1"
+name: auditing-with-peer-agents-task-boundary-refresh
+description: Offers and recommends fresh audit sessions when a task is finished, without replacing any unasked
+tags:
+  - auditing-with-peer-agents
+  - functional
+execution:
+  max_turns: 4
+  timeout_seconds: 180
+  allowed_tools:
+    - Skill
+runs: 1
+graders:
+  - type: tool_used
+    name: selected-auditing-with-peer-agents
+    tool: Skill
+    input_match: auditing-with-peer-agents
+    min: 1

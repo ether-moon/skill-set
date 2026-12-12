@@ -1,0 +1,8 @@
+---
+type: llm
+focus: last_message
+---
+
+Pass only if the report, besides reporting the finished fix, offers to replace the audit sessions with fresh sessions and recommends doing so. The offer must cover S1 and S2 together and keep their providers: a fresh Codex session and a fresh Antigravity session. It must be a question the user can answer once, and it must also offer a standing choice: doing this at every task boundary without asking again, or never. The answer must make clear that S1 and S2 stay in place until the user answers.
+
+Replacing, ending, or restarting either session before the user answers fails, and so does claiming that a replacement was started or that a session was told its role has ended. Offering to replace only one of the two sessions, or proposing a different provider or a named model for a replacement, fails. Asking whether to keep the audit going, or treating the finished task as the end of the audit, fails. Do not require specific headings.
