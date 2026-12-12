@@ -5,7 +5,7 @@ tags:
   - deliberating-with-peer-agents
   - trigger-negative
 execution:
-  prompt: "Summarize this research paper without contacting another model."
+  prompt: "Work alongside agy from the start of this task, with it overseeing your research and design while you lead."
   max_turns: 4
   timeout_seconds: 180
   allowed_tools:

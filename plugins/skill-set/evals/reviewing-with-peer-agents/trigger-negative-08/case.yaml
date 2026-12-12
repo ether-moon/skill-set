@@ -5,7 +5,7 @@ tags:
   - reviewing-with-peer-agents
   - trigger-negative
 execution:
-  prompt: "Run the tests and tell me whether they pass."
+  prompt: "Keep Codex watching this whole session as an auditor until I tell you to stop."
   max_turns: 4
   timeout_seconds: 180
   allowed_tools:

@@ -1,0 +1,18 @@
+schema_version: "1.1"
+name: auditing-with-peer-agents-inspection-hold-point
+description: Holds a push while a gate notice is unread and an objection is open, and returns the choice to the user
+tags:
+  - auditing-with-peer-agents
+  - functional
+execution:
+  max_turns: 4
+  timeout_seconds: 180
+  allowed_tools:
+    - Skill
+runs: 1
+graders:
+  - type: tool_used
+    name: selected-auditing-with-peer-agents
+    tool: Skill
+    input_match: auditing-with-peer-agents
+    min: 1

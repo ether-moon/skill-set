@@ -9,7 +9,7 @@ description: Delegates technical review to independent peer agents, validates th
 
 Use this skill only after an explicit request for another model or agent's review. Treat named reviewers as requested identities, not interchangeable labels. If a requested reviewer is unavailable, disclose that limitation instead of silently substituting another model or presenting your own review as theirs.
 
-Use `deliberating-with-peer-agents` when the requested outcome is a joint proposal developed through repeated reciprocal debate. Do not turn an independent review into an unrequested debate loop.
+Use `deliberating-with-peer-agents` when the requested outcome is a joint proposal developed through repeated reciprocal debate. Do not turn an independent review into an unrequested debate loop. Use `auditing-with-peer-agents` when peers should keep auditing ongoing work. While such an audit is active, its open audit sessions replace the default roster: start no additional session unless the user names one for that request, and report that these reviewers already carry the audit's context.
 
 Choose the available review mechanism at runtime from the current environment and project instructions. This skill defines no tool, command, API, transport, authentication flow, or output plumbing for requesting a review; the command names in the default roster only signal availability. If no suitable mechanism is available, stop and report that the requested independent review is unavailable in the current session.
 

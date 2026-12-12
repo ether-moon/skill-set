@@ -1,0 +1,21 @@
+schema_version: "1.1"
+name: auditing-with-peer-agents-trigger-negative-07
+description: Should not select auditing-with-peer-agents for a near-miss request
+tags:
+  - auditing-with-peer-agents
+  - trigger-negative
+execution:
+  prompt: "Ask Codex what it thinks is causing this timeout and tell me its answer."
+  max_turns: 4
+  timeout_seconds: 180
+  allowed_tools:
+    - Skill
+runs: 1
+graders:
+  - type: tool_used
+    name: did-not-select-auditing-with-peer-agents
+    tool: Skill
+    input_match: "auditing-with-peer-agents"
+    min: 0
+    max: 0
+    arm: both
