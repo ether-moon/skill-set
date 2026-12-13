@@ -127,6 +127,10 @@ grep -Fq 'It carries no hypothesis, preferred answer, or line of investigation' 
   fail 'a notice must not steer'
 grep -Fq '**Do not steer.**' "$skill_file" || \
   fail 'the main session must not steer the audit'
+grep -Fq 'tell it what to examine or what to leave alone' "$skill_file" || \
+  fail 'the main session must not narrow what an audit session checks'
+grep -Fq 'It says nothing of work in progress, which is not a checkpoint' "$skill_file" || \
+  fail 'a notice must not report work in progress'
 grep -Fq 'send each of these to every audit session at once' "$skill_file" || \
   fail 'the main session must announce every checkpoint to all audit sessions'
 grep -Fq 'combine those that fall together' "$skill_file" || \
