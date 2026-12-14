@@ -39,7 +39,7 @@ while IFS= read -r skill_file; do
     fail "skill description contains XML-like brackets: $skill_file"
   # A plain YAML scalar breaks on ": " or " #"; a host then drops every frontmatter field.
   ruby -ryaml -e '
-    frontmatter = File.read(ARGV[0])[/\A---\n(.*?)\n---\n/m, 1] or exit 1
+    frontmatter = File.read(ARGV[0], encoding: "UTF-8")[/\A---\n(.*?)\n---\n/m, 1] or exit 1
     parsed = YAML.safe_load(frontmatter)
     exit 1 unless parsed.is_a?(Hash) && parsed["name"].is_a?(String) && parsed["description"].is_a?(String)
   ' "$skill_file" 2>/dev/null || fail "skill frontmatter is not valid YAML: $skill_file"
