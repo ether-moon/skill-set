@@ -1,6 +1,6 @@
 ---
 name: deliberating-with-peer-agents
-description: Develops or examines designs, implementation plans, solutions, and research through independent peer positions, repeated peer debate, and evidence-based synthesis. Use when the user asks for a discussion among agents or models, or between this agent and a peer, in whatever words: to debate, talk over, challenge one another, or settle on an agreed result, whether they start from the requirements or examine whether an existing plan, design, or solution holds and what it lacks; not for a plan written without a peer, a review by another agent that asks for no discussion, or peers auditing ongoing work.
+description: Develops or examines designs, implementation plans, solutions, and research through independent peer positions, repeated peer debate, and evidence-based synthesis. Use when the user asks for a discussion among agents or models, or between this agent and a peer, however it is worded (debate, talk it over, challenge one another, settle on an agreed result), whether the discussion starts from the requirements or examines whether an existing plan, design, or solution holds and what it lacks; not for a plan written without a peer, a review by another agent that asks for no discussion, or peers auditing ongoing work.
 ---
 
 # Deliberating with Peer Agents
