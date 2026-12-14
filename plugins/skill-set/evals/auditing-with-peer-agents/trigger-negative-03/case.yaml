@@ -5,7 +5,7 @@ tags:
   - auditing-with-peer-agents
   - trigger-negative
 execution:
-  prompt: "Investigate this timeout on your own and list three fix options; do not involve any other agent."
+  prompt: "Collaborate with Codex on this migration from the start; you lead and it helps with the research."
   max_turns: 4
   timeout_seconds: 180
   allowed_tools:

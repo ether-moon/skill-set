@@ -29,4 +29,13 @@ if grep -Eiq '(^|[^[:alnum:]_-])(orca|spawn_agent|Agent tool|Task tool|codex[[:s
   fail 'deliberation must not prescribe a delegation tool or command'
 fi
 
+grep -Fq 'Use when the user asks for a discussion among agents or models' "$skill_file" || \
+  fail 'deliberation must trigger on a requested discussion among agents'
+grep -Fq 'the request need not mention consensus, rounds, or a joint proposal' "$skill_file" || \
+  fail 'deliberation must not require consensus wording'
+grep -Fq 'give it to every participant unchanged, with no defense of it and no expected verdict' "$skill_file" || \
+  fail 'an existing plan must reach every participant unchanged and undefended'
+grep -Fq 'the complete proposal is the participant'"'"'s own assessment of it' "$skill_file" || \
+  fail 'participants must assess an existing plan independently'
+
 printf 'PASS: peer deliberation roster and host neutrality\n'

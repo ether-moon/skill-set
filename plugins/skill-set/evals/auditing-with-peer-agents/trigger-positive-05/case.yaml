@@ -5,7 +5,7 @@ tags:
   - auditing-with-peer-agents
   - trigger-positive
 execution:
-  prompt: "Team up with another model on this migration from the beginning; I want it overseeing your decisions and telling you when it disagrees while you drive the work."
+  prompt: "Use the auditing-with-peer-agents skill with agy for this migration, starting now and until I end it."
   max_turns: 4
   timeout_seconds: 180
   allowed_tools:

@@ -26,17 +26,17 @@
       "Ask Codex and Antigravity agents to review this branch and synthesize verified findings.",
       "Have another LLM agent independently review my implementation for regressions.",
       "Get Claude's second opinion on these changes; keep the review read-only.",
-      "What do the available peer LLMs think about the test coverage in this diff?",
+      "Have the available peer LLMs review the test coverage in this diff and report the gaps they can verify.",
       "Delegate a security review of this patch to an independent model and report only verified issues.",
       "Please ask agy to validate whether this code satisfies the acceptance criteria.",
       "Use peer agents to review the current work in parallel, then reconcile disagreements.",
       "I want an external LLM review of this technical design, not your opinion alone."
     ],
     "negative": [
-      "Give these latest code changes an ordinary correctness review yourself.",
+      "Review this diff for regressions before I merge it.",
       "Fix the actionable findings from these CodeRabbit comments.",
-      "Grill this implementation plan one decision at a time.",
-      "Explain where this unfamiliar module fits in the system.",
+      "Have Codex and Claude discuss whether this rollout plan holds up and tell me what they would add.",
+      "Ask Codex how it would structure the retry module and paste its answer here.",
       "Have Codex and Claude independently design a retry policy, debate each other over several rounds, and produce a joint proposal.",
       "Ask a human teammate to review this pull request.",
       "Summarize the existing review comments without requesting another review.",
@@ -291,19 +291,19 @@
       "Use Codex and Claude to independently plan this migration, exchange rebuttals over two rounds, and recommend a path.",
       "Ask OpenAI and Anthropic models to research these alternatives independently and debate the results before synthesizing them.",
       "I want the default peer sessions to work on the same requirements and negotiate a coherent implementation plan.",
-      "Let three model sessions propose designs and respond to each other repeatedly; show me their positions on unresolved decisions.",
-      "Use the configured Codex planning model and Claude research model for a parallel investigation followed by multiple rounds of objections.",
+      "Here is the migration plan we settled on. Have Codex and Claude discuss whether it holds up and what it is still missing.",
+      "Before I implement this design, get the peer agents to talk it over with each other and tell me what they would change.",
       "Resume our peer deliberation from these transcripts and show each session opinion plus your recommendation for the remaining choices.",
-      "Get independent agent proposals for this architecture, have them answer counterarguments, and keep dissent visible in the final plan."
+      "Take the fix we just planned to the other models and have them argue over whether it actually solves the problem."
     ],
     "negative": [
       "Give this diff an independent second-opinion review using Claude, then report verified defects.",
       "Write an implementation plan yourself from the requirements below.",
       "Ask two agents to review the branch once and deduplicate their findings.",
       "Split these unrelated documentation updates across workers and combine the edited files.",
-      "Resolve the verified lint findings, escalating choices that need my input.",
+      "Ask Codex to review this plan and list the defects it can verify.",
       "Challenge my RFC and ask me all the unresolved decision questions.",
-      "Work alongside agy from the start of this task, with it overseeing your research and design while you lead.",
+      "Have agy audit this session from the start of the task: it watches your research and design and flags what you get wrong.",
       "Compare model subscription prices; I do not want agents to run a debate."
     ]
   },
@@ -335,7 +335,7 @@
       "Keep Codex auditing this bug fix from the start until I tell you to stop; it watches your work and researches the same questions on its own.",
       "Bring in a peer agent to watch this session: it should check your plans and conclusions against its own independent research and object when they differ.",
       "Use the default peer sessions as read-only auditors while you fix the flaky checkout test, and have them point out anything you get wrong.",
-      "Team up with another model on this migration from the beginning; I want it overseeing your decisions and telling you when it disagrees while you drive the work.",
+      "Use the auditing-with-peer-agents skill with agy for this migration, starting now and until I end it.",
       "Keep Claude and Antigravity alongside you throughout this performance investigation as independent auditors of your research.",
       "There is a Codex session already open for this repo. Make it an audit session for your work, keep it off work other agents own, and answer what it raises.",
       "From now on, run everything in this session with a peer model watching over your work and investigating in parallel, until I explicitly end it."
@@ -343,12 +343,12 @@
     "negative": [
       "Ask Codex to look over my finished branch once and report verified defects.",
       "Have Claude and Codex each draft a caching design, argue over two rounds, and give me a joint proposal.",
-      "Investigate this timeout on your own and list three fix options; do not involve any other agent.",
+      "Collaborate with Codex on this migration from the start; you lead and it helps with the research.",
       "Split these five independent refactors across worker agents in separate worktrees and merge their branches.",
       "Hand this task off to another agent entirely; I do not need anything back.",
       "Summarize what the agy session in the other tab has printed so far.",
       "Ask Codex what it thinks is causing this timeout and tell me its answer.",
-      "Supervise the deployment yourself and tell me when the rollout finishes."
+      "Work with the agy session in the other tab on this outage and split the investigation between you."
     ]
   }
 }

@@ -5,7 +5,7 @@ tags:
   - deliberating-with-peer-agents
   - trigger-positive
 execution:
-  prompt: "Use the configured Codex planning model and Claude research model for a parallel investigation followed by multiple rounds of objections."
+  prompt: "Before I implement this design, get the peer agents to talk it over with each other and tell me what they would change."
   max_turns: 4
   timeout_seconds: 180
   allowed_tools:

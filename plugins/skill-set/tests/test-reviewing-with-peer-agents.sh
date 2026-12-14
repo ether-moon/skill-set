@@ -114,4 +114,11 @@ ruby -rjson -ryaml -e '
     (required_cases - covered_cases).empty?
 ' "$obvious_case" "$ambiguous_case" "$review_only_case" "$safety_contract"
 
+grep -Fq 'Use only when the request itself asks another agent or model' "$skill_file" || \
+  fail 'review must run only on a request that itself asks another agent to review'
+grep -Fq 'The request itself must say both that another agent or model is involved and that it is to review or validate existing work' "$skill_file" || \
+  fail 'review scope must require both another agent and a review in the request'
+grep -Fq 'or from peer sessions that happen to be open' "$skill_file" || \
+  fail 'review must not be inferred from open peer sessions'
+
 printf 'PASS: natural-language peer-agent review\n'

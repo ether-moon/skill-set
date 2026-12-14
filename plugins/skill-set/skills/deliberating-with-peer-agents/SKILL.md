@@ -1,19 +1,19 @@
 ---
 name: deliberating-with-peer-agents
-description: Develops designs, implementation plans, and research through parallel independent proposals, repeated peer debate, and evidence-based synthesis. Use when the user wants one or more peer agents or models to work on the same requirements, exchange objections over several rounds, and reach a joint proposal with attributed decisions; not for a plan written without a peer or an independent review of existing work without iterative debate.
+description: Develops or examines designs, implementation plans, solutions, and research through independent peer positions, repeated peer debate, and evidence-based synthesis. Use when the user asks for a discussion among agents or models, or between this agent and a peer, in whatever words: to debate, talk over, challenge one another, or settle on an agreed result, whether they start from the requirements or examine whether an existing plan, design, or solution holds and what it lacks; not for a plan written without a peer, a review by another agent that asks for no discussion, or peers auditing ongoing work.
 ---
 
 # Deliberating with Peer Agents
 
 ## Scope and Authority
 
-Coordinate peers to solve the same task independently, challenge one another, and produce a usable proposal. The coordinator owns evidence checks, synthesis, and tracking user decisions; participants own their attributed proposals and responses.
+Coordinate peers to solve the same task independently, challenge one another, and produce a usable proposal. Use this skill when the user asks for a discussion among agents or models, whatever word they use for it; the request need not mention consensus, rounds, or a joint proposal. The subject may be the requirements or an existing plan, design, or solution whose soundness and gaps the peers examine. The coordinator owns evidence checks, synthesis, and tracking user decisions; participants own their attributed proposals and responses.
 
 With a single peer, the coordinator also acts as that peer's counterpart: write its own complete proposal before reading the peer's, exchange the rounds with the peer, and label every coordinator position as its own. A peer–coordinator agreement is reported as such, not as agreement among independent peers.
 
 Participants are read-only: they may inspect authorized sources but must not edit project files, implement the proposal, publish, or mutate external state. The coordinator may write a requested planning artifact within the user's scope. Agreement does not authorize implementation, publication, or a policy change. Do not invoke `autofixing-and-escalating` merely because peers propose design alternatives.
 
-For independent findings on existing work without repeated debate, use `reviewing-with-peer-agents`. Do not launch both workflows for the same request. For peers that keep auditing ongoing work, use `auditing-with-peer-agents`. While such an audit is active, its open audit sessions replace the default participants: start no additional session unless the user names one for that request, and report that these participants already carry the audit's context. Use the user's language for conversation and reports; preserve the target artifact's language policy.
+For another agent's independent findings on existing work when the user asks for no discussion, use `reviewing-with-peer-agents`. Do not launch both workflows for the same request. For peers that keep auditing ongoing work, use `auditing-with-peer-agents`. While such an audit is active, its open audit sessions replace the default participants: start no additional session unless the user names one for that request, and report that these participants already carry the audit's context. Use the user's language for conversation and reports; preserve the target artifact's language policy.
 
 ## Establish the Participants and Task
 
@@ -40,9 +40,9 @@ Do not add participants, retries, or rounds to manufacture agreement. Further ro
 
 ## Run Independent Proposals
 
-Launch the participants concurrently in separate sessions. Keep initial proposals independent: do not share a peer's answer, the coordinator's preferred solution, or expected conclusions before all initial proposals return.
+Launch the participants concurrently in separate sessions. Keep initial proposals independent: do not share a peer's answer, the coordinator's preferred solution, or expected conclusions before all initial proposals return. An existing plan, design, or solution that the user wants examined is the subject, not a preferred solution: give it to every participant unchanged, with no defense of it and no expected verdict, even when the coordinator wrote it.
 
-Ask each participant for a complete proposal, supporting sources, assumptions, trade-offs, failure modes, acceptance checks, and decisions requiring user input. Require a distinction between observed facts and untested claims. For research, retain source links and dates; for code-based plans, retain file locations and revisions when available.
+Ask each participant for a complete proposal, supporting sources, assumptions, trade-offs, failure modes, acceptance checks, and decisions requiring user input. When an existing plan, design, or solution is the subject, the complete proposal is the participant's own assessment of it: whether it holds, what it lacks, and the changes it would make. Require a distinction between observed facts and untested claims. For research, retain source links and dates; for code-based plans, retain file locations and revisions when available.
 
 Read all returned proposals and verify material claims against primary sources within authorized access. Record missing evidence. Agreement is not proof; resolve factual errors from evidence rather than votes. Give stable IDs to material issues so responses can be traced across rounds.
 
@@ -80,7 +80,7 @@ For example, both peers may favor keeping raw events for 90 days while the appro
 
 ## Completion and Failures
 
-Return the resulting design, plan, or research synthesis, the participant identities and completed rounds, major revisions and their evidence, remaining dissent, and user decisions. Include implementation steps and validation criteria when planning; do not describe those checks as already executed. If no decision remains, deliver the completed proposal without a generic approval question.
+Return the resulting design, plan, or research synthesis, the participant identities and completed rounds, major revisions and their evidence, remaining dissent, and user decisions. When an existing plan, design, or solution was the subject, say what the deliberation confirmed, what it changed, and what remains disputed. Include implementation steps and validation criteria when planning; do not describe those checks as already executed. If no decision remains, deliver the completed proposal without a generic approval question.
 
 - **Unavailable participant or failed turn:** report the affected identity, session, and stage. Preserve completed work as partial evidence. Do not call a result without any completed peer exchange a completed deliberation. When the roster shrinks, disclose that the remaining exchange covers fewer peers than requested; request a replacement or reduced scope only when needed to continue.
 - **Lost session:** disclose the loss. A replacement with a supplied transcript is not the original independent session and requires a revised execution allowance.

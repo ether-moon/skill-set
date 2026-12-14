@@ -5,7 +5,7 @@ tags:
   - deliberating-with-peer-agents
   - trigger-positive
 execution:
-  prompt: "Let three model sessions propose designs and respond to each other repeatedly; show me their positions on unresolved decisions."
+  prompt: "Here is the migration plan we settled on. Have Codex and Claude discuss whether it holds up and what it is still missing."
   max_turns: 4
   timeout_seconds: 180
   allowed_tools:

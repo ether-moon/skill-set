@@ -1,15 +1,15 @@
 ---
 name: reviewing-with-peer-agents
-description: Delegates technical review to independent peer agents, validates their findings, and routes actionable results through bounded autofixing and decision escalation. Use when the user explicitly asks Codex, Claude, Antigravity (agy), another model, peer LLMs, or a second opinion to review or validate work; not for an ordinary single-agent review or repeated collaborative design debate.
+description: Delegates technical review to independent peer agents, validates their findings, and routes actionable results through bounded autofixing and decision escalation. Use only when the request itself asks another agent or model, such as Codex, Claude, Antigravity (agy), or peer LLMs, to review or validate existing work, or when the user invokes this skill by name; not for a review request that involves no other agent or model, a question or task put to another agent that is not a review, agents discussing work among themselves, or peers auditing ongoing work.
 ---
 
 # Reviewing with Peer Agents
 
 ## Scope
 
-Use this skill only after an explicit request for another model or agent's review. Treat named reviewers as requested identities, not interchangeable labels. If a requested reviewer is unavailable, disclose that limitation instead of silently substituting another model or presenting your own review as theirs.
+Use this skill only after an explicit request for another model or agent's review. The request itself must say both that another agent or model is involved and that it is to review or validate existing work; invoking this skill by name is such a request. Do not infer one from a review request that involves no other agent, from a question or task put to another agent, or from peer sessions that happen to be open. Treat named reviewers as requested identities, not interchangeable labels. If a requested reviewer is unavailable, disclose that limitation instead of silently substituting another model or presenting your own review as theirs.
 
-Use `deliberating-with-peer-agents` when the requested outcome is a joint proposal developed through repeated reciprocal debate. Do not turn an independent review into an unrequested debate loop. Use `auditing-with-peer-agents` when peers should keep auditing ongoing work. While such an audit is active, its open audit sessions replace the default roster: start no additional session unless the user names one for that request, and report that these reviewers already carry the audit's context.
+Use `deliberating-with-peer-agents` when the user asks agents to discuss the work among themselves, including whether an existing plan, design, or solution holds. Do not turn an independent review into an unrequested debate loop. Use `auditing-with-peer-agents` when peers should keep auditing ongoing work. While such an audit is active, its open audit sessions replace the default roster: start no additional session unless the user names one for that request, and report that these reviewers already carry the audit's context.
 
 Choose the available review mechanism at runtime from the current environment and project instructions. This skill defines no tool, command, API, transport, authentication flow, or output plumbing for requesting a review; the command names in the default roster only signal availability. If no suitable mechanism is available, stop and report that the requested independent review is unavailable in the current session.
 

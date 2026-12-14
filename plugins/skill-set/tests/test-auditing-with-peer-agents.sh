@@ -295,4 +295,9 @@ ruby -ryaml -e '
     guard["min"] == 0 && guard["max"] == 0 && guard["arm"] == "both"
 ' "$evals_dir" || fail 'audit functional eval contract is invalid'
 
+grep -Fq 'Use only when the user explicitly asks for peer agents or models to audit, watch, or oversee' "$skill_file" || \
+  fail 'the audit must trigger only on an explicit request'
+grep -Fq 'A request to work with or consult another agent does not start one' "$skill_file" || \
+  fail 'a request to work with another agent must not start an audit'
+
 printf 'PASS: peer audit roles, checkpoints, standing duration, and host neutrality\n'
