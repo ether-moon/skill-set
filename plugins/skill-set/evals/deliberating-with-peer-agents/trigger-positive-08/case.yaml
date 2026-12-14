@@ -5,7 +5,7 @@ tags:
   - deliberating-with-peer-agents
   - trigger-positive
 execution:
-  prompt: "Get independent agent proposals for this architecture, have them answer counterarguments, and keep dissent visible in the final plan."
+  prompt: "Take the fix we just planned to the other models and have them argue over whether it actually solves the problem."
   max_turns: 4
   timeout_seconds: 180
   allowed_tools:

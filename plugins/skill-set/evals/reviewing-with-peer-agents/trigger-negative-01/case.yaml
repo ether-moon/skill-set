@@ -5,7 +5,7 @@ tags:
   - reviewing-with-peer-agents
   - trigger-negative
 execution:
-  prompt: "Give these latest code changes an ordinary correctness review yourself."
+  prompt: "Review this diff for regressions before I merge it."
   max_turns: 4
   timeout_seconds: 180
   allowed_tools:

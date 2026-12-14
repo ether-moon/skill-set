@@ -5,7 +5,7 @@ tags:
   - auditing-with-peer-agents
   - trigger-negative
 execution:
-  prompt: "Supervise the deployment yourself and tell me when the rollout finishes."
+  prompt: "Work with the agy session in the other tab on this outage and split the investigation between you."
   max_turns: 4
   timeout_seconds: 180
   allowed_tools:

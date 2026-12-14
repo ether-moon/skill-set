@@ -5,7 +5,7 @@ tags:
   - deliberating-with-peer-agents
   - trigger-negative
 execution:
-  prompt: "Resolve the verified lint findings, escalating choices that need my input."
+  prompt: "Ask Codex to review this plan and list the defects it can verify."
   max_turns: 4
   timeout_seconds: 180
   allowed_tools:

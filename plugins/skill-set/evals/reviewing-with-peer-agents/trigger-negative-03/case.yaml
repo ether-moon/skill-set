@@ -5,7 +5,7 @@ tags:
   - reviewing-with-peer-agents
   - trigger-negative
 execution:
-  prompt: "Grill this implementation plan one decision at a time."
+  prompt: "Have Codex and Claude discuss whether this rollout plan holds up and tell me what they would add."
   max_turns: 4
   timeout_seconds: 180
   allowed_tools:

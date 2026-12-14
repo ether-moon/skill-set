@@ -5,7 +5,7 @@ tags:
   - reviewing-with-peer-agents
   - trigger-negative
 execution:
-  prompt: "Explain where this unfamiliar module fits in the system."
+  prompt: "Ask Codex how it would structure the retry module and paste its answer here."
   max_turns: 4
   timeout_seconds: 180
   allowed_tools:

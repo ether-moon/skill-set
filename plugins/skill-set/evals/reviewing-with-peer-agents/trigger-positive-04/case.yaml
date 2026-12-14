@@ -5,7 +5,7 @@ tags:
   - reviewing-with-peer-agents
   - trigger-positive
 execution:
-  prompt: "What do the available peer LLMs think about the test coverage in this diff?"
+  prompt: "Have the available peer LLMs review the test coverage in this diff and report the gaps they can verify."
   max_turns: 4
   timeout_seconds: 180
   allowed_tools:
