@@ -239,6 +239,14 @@ grep -Fq 'Do not replace audit sessions merely because the main session was summ
   fail 'main-session compaction or resume must preserve existing audit sessions'
 grep -Fq 'any standing user instructions (refresh policy, gate-wait exceptions, and limits, with when each was given)' "$skill_file" || \
   fail 'the ledger must record standing user instructions across summaries'
+grep -Fq 'prefer letting each audit session end its turn idle instead of running an in-session background wait script' "$skill_file" || \
+  fail 'hosts that wake on messages must prefer idle turns over in-session background wait scripts'
+grep -Fq 'run any periodic unannounced-change or backstop watcher outside the audit session'\''s turn' "$skill_file" || \
+  fail 'periodic unannounced-change and backstop watchers must run outside the audit session turn when supported'
+grep -Fq 'When the host wakes you on messages, ending your turn idle is that wait.' "$skill_file" || \
+  fail 'the watch brief must treat ending the turn idle as the wait on message-waking hosts'
+grep -Fq 'stop any external watcher started for it' "$skill_file" || \
+  fail 'ending or replacing an audit session must stop any external watcher started for it'
 grep -Fq 'Until the user answers, the current audit sessions carry on' "$skill_file" || \
   fail 'the current audit sessions must carry on until the user answers'
 grep -Fq 'Replace all the audit sessions or none' "$skill_file" || \
