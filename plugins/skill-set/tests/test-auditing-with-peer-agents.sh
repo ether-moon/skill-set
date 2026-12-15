@@ -207,10 +207,38 @@ grep -Fq '## Refresh Audit Sessions Between Tasks' "$skill_file" || \
   fail 'the skill must cover refreshing audit sessions between tasks'
 grep -Fq 'open the fresh sessions when the next task arrives, with that task in the brief' "$skill_file" || \
   fail 'fresh audit sessions must open with the next task'
-grep -Fq 'offer to replace the audit sessions with fresh sessions of the same providers and models, and recommend it' "$skill_file" || \
-  fail 'a finished task must bring a recommended offer of fresh audit sessions'
-grep -Fq 'at every task boundary without asking again, or never' "$skill_file" || \
-  fail 'the refresh question must offer a standing answer'
+grep -Fq 'offer to replace the audit sessions with fresh sessions of the same providers and models, recommending replacement when context has run long' "$skill_file" || \
+  fail 'a finished standalone task must offer fresh audit sessions with condition-based recommendations'
+grep -Fq 'a long idle gap or pause has likely expired the prompt cache' "$skill_file" || \
+  fail 'the refresh criteria must account for expired prompt caches after long idle gaps or pauses'
+grep -Fq 'Treat closely related follow-up stages of the same work' "$skill_file" || \
+  fail 'closely related short-context follow-ups must stay continuations of the same task'
+grep -Fq 'replace automatically at a task boundary only when warranted (long context, multiple tasks accumulated, an expired cache after a long idle gap or pause, or an unrelated next task), at every task boundary without asking again, or never' "$skill_file" || \
+  fail 'the refresh question must offer conditional and blanket standing choices aligned with accumulated tasks'
+grep -Fq 'replace at the boundary when context has run long or multiple tasks have accumulated' "$skill_file" || \
+  fail 'conditional refresh execution must match the accumulated-task criterion'
+grep -Fq 'pays cold-start cache writes and source re-reads' "$skill_file" || \
+  fail 'the cost model must weigh cold-start cache writes against context crowding'
+grep -Fq 'Standing user policies:' "$skill_file" || \
+  fail 'the watch brief must carry recorded standing user policies'
+grep -Fq 'confirming none of your objections and no gate you have not' "$skill_file" || \
+  fail 'the watch brief must scope replacement checks to the session own objections and unanswered gates'
+grep -Fq 'verifying the user'\''s direct answer or standing refresh policy in the main session'\''s output' "$skill_file" || \
+  fail 'the watch brief must let kept sessions verify standing refresh policies from main-session output or brief'
+grep -Fq 'when a standing policy is granted or changed while current sessions are kept, include the user'\''s wording in the next notice sent to those sessions' "$skill_file" || \
+  fail 'standing policy changes must propagate to kept sessions without an extra wake'
+grep -Fq 'Before entering a multi-push follow-up loop on an already-audited pull request' "$skill_file" || \
+  fail 'the gate section must allow a one-time user opt-out for routine follow-up PR pushes'
+grep -Fq 'or while any blocking objection is open' "$skill_file" || \
+  fail 'a multi-push follow-up gate grant must lapse while any blocking objection is open'
+grep -Fq 'except routine follow-up pushes covered by a gate-wait policy recorded' "$skill_file" || \
+  fail 'the watch brief checks must honor recorded gate-wait policies for routine follow-up pushes'
+grep -Fq 'and the audit-lifecycle messages described in this skill' "$skill_file" || \
+  fail 'the notice-only rule must allow documented audit-lifecycle messages'
+grep -Fq 'Do not replace audit sessions merely because the main session was summarized or resumed' "$skill_file" || \
+  fail 'main-session compaction or resume must preserve existing audit sessions'
+grep -Fq 'any standing user instructions (refresh policy, gate-wait exceptions, and limits, with when each was given)' "$skill_file" || \
+  fail 'the ledger must record standing user instructions across summaries'
 grep -Fq 'Until the user answers, the current audit sessions carry on' "$skill_file" || \
   fail 'the current audit sessions must carry on until the user answers'
 grep -Fq 'Replace all the audit sessions or none' "$skill_file" || \
