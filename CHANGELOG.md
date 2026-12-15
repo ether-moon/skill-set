@@ -5,6 +5,13 @@ All notable changes to plugins in the skill-set marketplace will be documented i
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.20.3] - 2026-12-15
+
+### Fixed
+
+- fix: prefer idle turns and external watchers for message-waking audit sessions (#58)
+- fix: refine audit session refresh efficiency and standing policy continuity (#57)
+
 ## [1.20.2] - 2026-12-14
 
 ### Added
