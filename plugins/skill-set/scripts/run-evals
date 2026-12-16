@@ -29,6 +29,8 @@ usage() {
     '  --estimated-tokens-per-call N' \
     '                         Equivalent-trace p95 estimate (fallback: 25000)' \
     '  --max-cost-usd USD     Optional secondary runtime ceiling for the current adapter' \
+    '  --trust-plugin         Pass --trust-plugin to claude plugin eval for non-interactive runs' \
+    '                         of a plugin you trust; each run evaluates a fresh temporary snapshot' \
     '  --plan                 Print the validated preflight plan without invoking a model' \
     '  -h, --help             Show this help'
 }
@@ -77,6 +79,7 @@ max_total_tokens=100000
 max_total_tokens_explicit=false
 estimated_tokens_per_call=
 plan_only=false
+trust_plugin=false
 
 while (($#)); do
   case $1 in
@@ -103,6 +106,7 @@ while (($#)); do
       esac
       ;;
     --plan) plan_only=true; shift ;;
+    --trust-plugin) trust_plugin=true; shift ;;
     -h|--help) usage; exit 0 ;;
     *) printf 'Unknown option: %s\n' "$1" >&2; usage >&2; exit 2 ;;
   esac
@@ -321,6 +325,7 @@ done < <(ruby -ryaml -e '
 
 common_args=(--scaffold --keep-temp --threshold 0 --allow-tools Bash Write Edit)
 common_args+=(--model "$model" --judge-model "$judge_model" --runs "$trials")
+if [[ $trust_plugin == true ]]; then common_args+=(--trust-plugin); fi
 if [[ $stage != campaign ]]; then common_args+=(--case "$case_name"); fi
 candidate_args=("${common_args[@]}")
 baseline_args=("${common_args[@]}")

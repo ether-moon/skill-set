@@ -14,7 +14,7 @@ Do not start a model call. Report the calls, projected tokens, limits, and reaso
 
 ## Work Stops at Every Step
 
-Check whether the next action is already within the user's scope and approved model plan. Continue covered work without asking again. Unused budget does not authorize new trials, graders, or iteration. A blocked or exhausted plan stops model calls, not independent authorized local fixes.
+Check whether the next action is already within the user's scope and an approved model plan or the remaining standing allowance. Continue covered work without asking again. Unused budget does not authorize new trials, graders, or iteration. A blocked or exhausted plan stops model calls, not independent authorized local fixes.
 
 ## Model Usage Expands
 
@@ -26,7 +26,7 @@ Translate returned artifacts into the project's case directories and `reference/
 
 ## Scores or Graders Hide a Problem
 
-Inspect outputs, traces, policy violations, and missing metrics. Repair contaminated fixtures or incorrect grading before attributing failure to instructions. Keep user-required procedures; remove incidental path or heading requirements. Rerun only affected cases already covered by the approved plan; otherwise obtain approval for a new preflight plan.
+Inspect outputs, traces, policy violations, and missing metrics. Repair contaminated fixtures or incorrect grading before attributing failure to instructions. Keep user-required procedures; remove incidental path or heading requirements. Rerun only affected cases already covered by the approved plan or the remaining standing allowance; otherwise obtain approval for a new preflight plan.
 
 ## Trigger Selection or Long-Term Value Regresses
 

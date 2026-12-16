@@ -142,12 +142,24 @@ grep -Fq 'mock eval requires an executable absolute SKILL_SET_PR_RUNNER' \
   "$test_root/invalid-runner.stderr" || fail "invalid PR runner diagnostic is missing"
 
 PATH="$test_root/bin:$PATH" FAKE_CLAUDE_ROOT_LOG="$root_log" \
-  FAKE_CLAUDE_REQUIRE_PR_RUNNER=true \
+  FAKE_CLAUDE_REQUIRE_PR_RUNNER=true FAKE_CLAUDE_ARGS_LOG="$test_root/default-args.log" \
   "$runner" \
     --output-dir "$test_root/results" \
     --case creating-skills-trigger-positive-01 \
     --model haiku \
     --judge-model sonnet >/dev/null
+if grep -Fq -- '--trust-plugin' "$test_root/default-args.log"; then
+  fail 'run-evals must not trust the plugin unless asked'
+fi
+
+PATH="$test_root/bin:$PATH" FAKE_CLAUDE_ROOT_LOG="$root_log" \
+  FAKE_CLAUDE_REQUIRE_PR_RUNNER=true FAKE_CLAUDE_ARGS_LOG="$test_root/trusted-args.log" \
+  "$runner" \
+    --output-dir "$test_root/trusted-results" \
+    --case creating-skills-trigger-positive-01 \
+    --trust-plugin >/dev/null
+grep -Fq -- '--trust-plugin' "$test_root/trusted-args.log" || \
+  fail 'run-evals --trust-plugin must reach claude plugin eval'
 
 for artifact in \
   eval-plan.json metadata.json candidate.json safety-contract.json \

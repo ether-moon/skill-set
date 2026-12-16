@@ -179,6 +179,16 @@ grep -Eqi 'approval is scoped to one evaluation stage.*does not carry over to an
   "$evaluation_policy" || \
   fail 'evaluation approval must remain within its stage and plan'
 grep -Fq 'execution calls = cases × arms × trials' "$evaluation_policy"
+grep -Eqi 'standing allowance.*model evaluation' "$evaluation_policy" || \
+  fail 'the evaluation policy must define the standing model-evaluation allowance'
+grep -Fq 'within 12 calls and 300,000 projected tokens' "$evaluation_policy" || \
+  fail 'the standing allowance must cap each task'
+grep -Eqi 'Everything else needs explicit approval: a campaign' "$evaluation_policy" || \
+  fail 'campaigns and over-limit runs must still need explicit approval'
+grep -Eqi 'instruction not to run model evaluations overrides the allowance' "$evaluation_policy" || \
+  fail 'a user opt-out must override the standing allowance'
+grep -Eqi 'standing allowance' "$creating" || \
+  fail 'creating-skills must point to the standing allowance'
 grep -Fq 'projected tokens = total calls × estimated tokens per call' "$evaluation_policy"
 grep -Eqi '4 total calls.*100,000 projected tokens|4 calls.*100,000 projected tokens' \
   "$creating" "$evaluation_policy"

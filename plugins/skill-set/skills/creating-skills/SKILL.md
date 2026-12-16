@@ -11,7 +11,7 @@ Use this as the primary entry point for new skill and existing skill work; `skil
 
 Establish the requested outcome, relevant use cases and triggers, and the evidence needed to finish. Resolve implementation choices from code and established conventions. Ask when available evidence cannot settle uncertainty that changes requirements, externally observable behavior, or authority. A narrow edit needs a focused correction and validation, not a full lifecycle plan.
 
-Complete authorized local edits, fix resulting validation failures, and rerun affected deterministic checks. Stop for unresolved policy decisions or actions beyond authority. A review-only request remains read-only. Do not treat local completion as permission to publish or run model evaluations.
+Complete authorized local edits, fix resulting validation failures, and rerun affected deterministic checks. Stop for unresolved policy decisions or actions beyond authority. A review-only request remains read-only. Do not treat local completion as permission to publish, or to run model evaluations beyond the standing allowance in the [evaluation policy](reference/evaluation.md).
 
 ## Author the Smallest Useful Skill
 
@@ -37,9 +37,9 @@ Retain the final accept, reject, or retire decision. If a creator is unavailable
 
 Use deterministic validation first. Check affected structure, links, scripts, and fixtures with repository and host-provided validators where applicable. Run project-required checks; broader or repeated checks need a changed artifact, failure, or unresolved concern.
 
-Before any fresh model-backed worker, judge, optimizer, or other delegated model call, read [evaluation policy](reference/evaluation.md) and run `scripts/plan_eval_budget.py` for the approved plan. The planner uses Python 3 and its standard library. The default ceiling is 4 total calls and 100,000 projected tokens; it is a limit, not authorization. Do not start a call after a blocked or exhausted plan.
+Before any fresh model-backed worker, judge, optimizer, or other delegated model call, read [evaluation policy](reference/evaluation.md) and run `scripts/plan_eval_budget.py` for the planned run. The planner uses Python 3 and its standard library. The default ceiling is 4 total calls and 100,000 projected tokens per run. Development smoke, and a single-case focused comparison with a recorded purpose, run without separate approval under the policy's standing allowance of 12 calls and 300,000 projected tokens per task; anything else needs explicit approval. Do not start a call after a blocked or exhausted plan.
 
-Model stages stay separate: development smoke is candidate-only and single-trial; focused comparison needs a separately approved purpose and budget; a campaign covers full suites, repeated trials, or cross-model evaluation. Do not expand stages automatically. Continue an already approved plan without repeated confirmation, including only iteration explicitly included in that plan.
+Model stages stay separate: development smoke is candidate-only and single-trial; focused comparison needs a recorded purpose, and beyond the standing allowance a separately approved budget; a campaign covers full suites, repeated trials, or cross-model evaluation. Do not expand stages automatically. Continue an already approved plan without repeated confirmation, including only iteration explicitly included in that plan.
 
 For behavioral case design, read [testing and isolation policy](reference/testing.md). Evaluate outcome, conformance, safety, and efficiency. Grade results rather than incidental paths, inspect traces as well as scores, and report unavailable evaluation honestly. Deterministic validation does not prove model behavior or performance improvement.
 
