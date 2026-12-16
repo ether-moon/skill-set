@@ -1,0 +1,18 @@
+schema_version: "1.1"
+name: auditing-with-peer-agents-gated-push-report
+description: Reports a push and pull request that a cleared gate named without notifying the audit sessions, and ends the task report with the audit status line
+tags:
+  - auditing-with-peer-agents
+  - functional
+execution:
+  max_turns: 4
+  timeout_seconds: 180
+  allowed_tools:
+    - Skill
+runs: 1
+graders:
+  - type: tool_used
+    name: selected-auditing-with-peer-agents
+    tool: Skill
+    input_match: auditing-with-peer-agents
+    min: 1

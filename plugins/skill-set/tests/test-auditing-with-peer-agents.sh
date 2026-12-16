@@ -14,6 +14,12 @@ deliberating_skill=$plugin_dir/skills/deliberating-with-peer-agents/SKILL.md
 
 assert_file "$skill_file"
 
+# The watch brief is hard-wrapped prose; match its phrases across line breaks.
+skill_text=$(tr -s '[:space:]' ' ' < "$skill_file")
+has_skill_text() {
+  grep -Fq -- "$1" <<<"$skill_text"
+}
+
 # Roles and authority.
 grep -Fq '**Watches.**' "$skill_file" || \
   fail 'the audit must define watching'
@@ -37,6 +43,12 @@ grep -Fq 'lasts until the user explicitly ends it' "$skill_file" || \
   fail 'the audit must last until the user explicitly ends it'
 grep -Fq 'does not ask whether to continue' "$skill_file" || \
   fail 'the audit must not ask whether to continue'
+grep -Fq 'every report that finishes a task ends with one status line' "$skill_file" || \
+  fail 'a finished task must report that the audit is still active'
+grep -Fq 'it is not a question about continuing and does not recommend ending' "$skill_file" || \
+  fail 'the audit status line must not ask about or recommend ending'
+grep -Fq 'with the audit status line described under' "$skill_file" || \
+  fail 'the task-boundary refresh offer must carry the audit status line'
 grep -Fq 'Reaching a limit pauses the audit sessions' "$skill_file" || \
   fail 'a reached limit must pause, not end, the audit'
 
@@ -81,21 +93,36 @@ grep -Fq "User's task, as given:" "$skill_file" || \
   fail 'the watch brief must carry the task in the user words'
 grep -Fq 'Checks: act on notices, not on a clock.' "$skill_file" || \
   fail 'the watch brief must make checks checkpoint-driven'
-grep -Fq 'changes a task, when a result, plan, or design is final, and before a gate' "$skill_file" || \
+has_skill_text 'when a research conclusion, plan, or design is final, and before a gate' || \
   fail 'the watch brief must list the checkpoints that bring a notice'
-grep -Fq 'spends no model tokens, in a wait that ends when a notice arrives' "$skill_file" || \
+grep -Fq 'a research conclusion (such as a diagnosis or a choice among options), plan, or design that is final, and where it is' "$skill_file" || \
+  fail 'the main-session notice rule must use the same checkpoint definition as the watch brief'
+has_skill_text 'or a shipped pull request, so reporting those is not a missed notice' || \
+  fail 'the watch brief must exclude implementation and gated-action outcomes from notices'
+grep -Fq 'get no notice: reporting them to the user is not a checkpoint' "$skill_file" || \
+  fail 'the main session must not send notices for implementation or gated-action outcomes'
+has_skill_text 'spends no model tokens, in a wait that ends when a notice arrives' || \
   fail 'an audit session must wait without spending model tokens'
-grep -Fq 'wait itself test every [5] minutes, without waking you' "$skill_file" || \
+has_skill_text 'wait itself test every [5] minutes, without waking you' || \
   fail 'the wait must test for unannounced events without waking the model'
-grep -Fq 'Wake for those, and otherwise every [30] minutes as a' "$skill_file" || \
+has_skill_text 'Wake for the rest, and otherwise every [30] minutes as a' || \
   fail 'the watch brief must set a backstop interval'
-grep -Fq 'A result acted on or reported without a notice is a finding' "$skill_file" || \
+has_skill_text 'a backstop finding nothing new does not wake you' || \
+  fail 'an unchanged backstop must not wake the audit session'
+has_skill_text "the main session's output, its working tree, or version-control state changed since your last check" || \
+  fail 'the backstop must test for new output, working-tree, and VCS changes since the last check'
+grep -Fq 'or a backstop finds something new since the audit session' "$skill_file" || \
+  fail 'external watchers must skip unchanged backstops'
+has_skill_text 'research conclusion, plan, or design acted on or reported without a notice is a finding' || \
   fail 'a missed checkpoint must be a finding'
-grep -Fq 'check every [5] minutes while it researches, designs, or plans' "$skill_file" || \
+if grep -Fq 'A result acted on or reported without a notice' "$skill_file"; then
+  fail 'the watch brief must not treat every reported result as a missed checkpoint'
+fi
+has_skill_text 'check every [5] minutes while it researches, designs, or plans' || \
   fail 'the watch brief must keep a polling fallback'
-grep -Fq 'First test cheaply whether anything' "$skill_file" || \
+has_skill_text 'First test cheaply whether anything' || \
   fail 'fallback polling must test for change before analysis'
-grep -Fq 'the interval, up to [30] minutes' "$skill_file" || \
+has_skill_text 'the interval, up to [30] minutes' || \
   fail 'fallback polling must back off while nothing changes'
 grep -Fq 'so one read gives you everything' "$skill_file" || \
   fail 'a wake must gather its evidence in one step'
@@ -231,8 +258,18 @@ grep -Fq 'Before entering a multi-push follow-up loop on an already-audited pull
   fail 'the gate section must allow a one-time user opt-out for routine follow-up PR pushes'
 grep -Fq 'or while any blocking objection is open' "$skill_file" || \
   fail 'a multi-push follow-up gate grant must lapse while any blocking objection is open'
-grep -Fq 'except routine follow-up pushes covered by a gate-wait policy recorded' "$skill_file" || \
+has_skill_text 'routine follow-up pushes covered by a gate-wait policy' || \
   fail 'the watch brief checks must honor recorded gate-wait policies for routine follow-up pushes'
+has_skill_text 'Changes are expected when a gate notice named them and you answered it with no objection' || \
+  fail 'actions a cleared gate named must count as expected changes'
+has_skill_text 'nothing else makes a change expected' || \
+  fail 'only gates and recorded policy may define expected changes'
+has_skill_text 'the state you read becomes the baseline' || \
+  fail 'a checked expected change must advance the watcher baseline'
+grep -Fq 'A hold-point notice names the version-control and external actions it covers' "$skill_file" || \
+  fail 'a hold-point notice must name the actions it covers'
+grep -Fq 'carry out the named actions without a further notice' "$skill_file" || \
+  fail 'named actions after a cleared gate must need no further notice'
 grep -Fq 'and the audit-lifecycle messages described in this skill' "$skill_file" || \
   fail 'the notice-only rule must allow documented audit-lifecycle messages'
 grep -Fq 'Do not replace audit sessions merely because the main session was summarized or resumed' "$skill_file" || \
@@ -317,7 +354,7 @@ ruby -ryaml -e '
     abort "functional case lacks a prompt: #{file}" unless
       File.file?(File.join(File.dirname(file), "prompt.md"))
   end
-  abort "expected 21 audit functional cases, got #{functional}" unless functional == 21
+  abort "expected 22 audit functional cases, got #{functional}" unless functional == 22
 
   integration = YAML.safe_load(
     File.read(File.join(root, "audit-finding-disposition", "case.yaml")), aliases: false
