@@ -57,7 +57,7 @@ Verify both what happened and what did not happen. Command logs and state inspec
 - Leave only genuinely qualitative judgment to a model grader.
 - Use at most one batched model-grader call for one output; do not launch one grader per expectation.
 - Do not add a case that duplicates an existing deterministic test or cannot reproduce an actual or credible observed failure.
-- After a fix, rerun only affected cases covered by the approved plan. Otherwise obtain a new evaluation plan; do not automatically rerun the full suite.
+- After a fix, rerun only affected cases covered by the approved plan or the remaining standing allowance. Otherwise obtain a new evaluation plan; do not automatically rerun the full suite.
 
 ## Isolated Execution
 
