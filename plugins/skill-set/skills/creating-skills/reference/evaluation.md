@@ -70,13 +70,21 @@ deterministic validation
 | Stage | Scope | Authorization |
 |---|---|---|
 | Deterministic validation | Structure, scripts, fixtures, schemas, and objective assertions | Within the requested local work; no model invocations |
-| Development smoke | Changed or highest-signal cases, candidate-only, one trial | Approved model stage; default ceiling: 4 calls and 100,000 projected tokens |
-| Focused comparison | Only cases where a pinned baseline is needed | Separate purpose and freshly approved budget |
+| Development smoke | Changed or highest-signal cases, candidate-only, one trial | Standing allowance; default ceiling per run: 4 calls and 100,000 projected tokens |
+| Focused comparison | Only cases where a pinned baseline is needed | One case with a recorded purpose: standing allowance; otherwise a separate purpose and freshly approved budget |
 | Campaign | Full suite, repeated trials, cross-model evaluation, or broad optimization | Explicit request and separate budget |
 
-Approval is scoped to one evaluation stage and its agreed plan: it remains valid for unfinished work inside that plan, but does not carry over to another stage or an expanded plan. Do not advance stages automatically or infer model-evaluation approval from a broad authoring request. Budget limits are not permission to make calls. Do not request the same approval again for work already covered by the plan.
+The project grants a **standing allowance** for model evaluation, so routine checks need no separate approval. Within authorized skill work, run development smoke, or a focused comparison of one case with a recorded purpose, when the run answers a behavioral question about a changed skill or case and all of these hold:
 
-Count every fresh model-backed worker, qualitative judge, optimizer, or other delegated model call. Deterministic validators and aggregation scripts do not count. Before execution, run the stateless `scripts/plan_eval_budget.py` preflight for all calls in the approved plan. Compute:
+- the run's preflight stays within the default ceiling of 4 calls and 100,000 projected tokens;
+- the model calls of all runs in the current task together stay within 12 calls and 300,000 projected tokens, counted by summing the preflight plans already run in the task; and
+- the run uses the default evaluated and judge models and one trial.
+
+Everything else needs explicit approval: a campaign, a run or task total above these limits, another model, repeated trials, or a focused comparison of more than one case. A user instruction not to run model evaluations overrides the allowance. Report each allowance run's plan, calls, and results with the task's running total.
+
+Approval is scoped to one evaluation stage and its agreed plan: it remains valid for unfinished work inside that plan, but does not carry over to another stage or an expanded plan. Do not advance stages automatically or infer approval beyond the standing allowance from a broad authoring request. Budget limits outside the allowance are not permission to make calls. Do not request the same approval again for work already covered by the plan or the allowance.
+
+Count every fresh model-backed worker, qualitative judge, optimizer, or other delegated model call. Deterministic validators and aggregation scripts do not count. Before execution, run the stateless `scripts/plan_eval_budget.py` preflight for all calls in the approved or allowance plan. Compute:
 
 ```text
 execution calls = cases × arms × trials
@@ -86,7 +94,7 @@ projected tokens = total calls × estimated tokens per call
 
 Use the recent equivalent-trace p95 when available or 25,000 tokens per call otherwise. The defaults are `max-calls=4` and `max-total-tokens=100000`. The planner must exit with code 2 before any model invocation if either limit is exceeded. `max-total-tokens` is a conservative planning estimate, not a runtime hard cap.
 
-Do not add calls, arms, trials, graders, optimizers, models, retries, or iterations after preflight. A blocked or exhausted plan stops model invocation; complete any independent authorized local work and report the remaining evidence gap. A different plan requires a new purpose and approval.
+Do not add calls, arms, trials, graders, optimizers, models, retries, or iterations after preflight. A blocked or exhausted plan stops model invocation; complete any independent authorized local work and report the remaining evidence gap. A different plan requires a new purpose and, beyond the standing allowance, approval.
 
 Retries or iterations are not implicit in unused budget. If a campaign explicitly includes correction and rerun, preflight every planned call, identify the affected cases and stop condition, and stay within that plan. Development smoke remains single-trial.
 
@@ -135,4 +143,4 @@ Classify each failure before editing:
 | Fixture defect | Reset the scenario to realistic, deterministic state |
 | Environmental failure | Preserve diagnostics and rerun after the environment is valid |
 
-Inspect traces and outputs before changing instructions. After a fix, rerun only affected cases when that rerun is already in the approved plan; otherwise obtain approval for a new preflight plan. Do not start an unplanned iteration or full-suite rerun. Accept only when the approved criteria hold and no missing evidence hides a regression; if required evaluation is unavailable or unauthorized, report that limit without claiming behavioral acceptance.
+Inspect traces and outputs before changing instructions. After a fix, rerun only affected cases when that rerun is already in the approved plan or fits the remaining standing allowance; otherwise obtain approval for a new preflight plan. Do not start an unplanned iteration or full-suite rerun. Accept only when the approved criteria hold and no missing evidence hides a regression; if required evaluation is unavailable or unauthorized, report that limit without claiming behavioral acceptance.

@@ -17,6 +17,7 @@ json_output=
 output_dir=
 case_name=sample-functional
 runs=1
+if [[ -n ${FAKE_CLAUDE_ARGS_LOG:-} ]]; then printf '%s\n' "$*" >>"$FAKE_CLAUDE_ARGS_LOG"; fi
 while (($#)); do
   case $1 in
     --ablation) ablation=${2:-}; shift 2 ;;

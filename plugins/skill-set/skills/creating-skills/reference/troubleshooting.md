@@ -14,7 +14,7 @@ Do not start a model call. Report the calls, projected tokens, limits, and reaso
 
 ## Work Stops at Every Step
 
-Check whether the next action is already within the user's scope and approved model plan. Continue covered work without asking again. Unused budget does not authorize new trials, graders, or iteration. A blocked or exhausted plan stops model calls, not independent authorized local fixes.
+Check whether the next action is already within the user's scope and an approved model plan or the remaining standing allowance. Continue covered work without asking again. Unused budget does not authorize new trials, graders, or iteration. A blocked or exhausted plan stops model calls, not independent authorized local fixes.
 
 ## Model Usage Expands
 

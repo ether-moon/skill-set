@@ -17,10 +17,10 @@ Use only sections relevant to the requested work. A narrow edit with an explicit
 
 ## When Running Model Evaluation
 
-- [ ] The model stage is authorized, with explicit cases, arms, trials, additional calls, and acceptance thresholds.
+- [ ] The model stage is authorized, by explicit approval or the standing allowance, with explicit cases, arms, trials, additional calls, and acceptance thresholds.
 - [ ] The stateless planner accepted all planned calls before execution; no blocked or exhausted plan produced another call.
 - [ ] Each case, arm, and trial has fresh context, reset fixtures, and retained evidence.
-- [ ] Development smoke is candidate-only and single-trial. Focused comparison has a separate purpose and budget; campaigns have explicit scope and approval.
+- [ ] Development smoke is candidate-only and single-trial. Focused comparison has a recorded purpose and stays within the standing allowance or a separately approved budget; campaigns have explicit scope and approval.
 - [ ] Objective checks precede qualitative grading, with at most one batched model-grader call per output.
 - [ ] Outcome, conformance, safety, and efficiency evidence meets the declared thresholds; missing metrics remain unavailable.
 - [ ] No stage expanded automatically. Only affected cases were rerun, and only within the approved plan.
