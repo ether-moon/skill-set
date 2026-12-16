@@ -5,6 +5,16 @@ All notable changes to plugins in the skill-set marketplace will be documented i
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.20.4] - 2026-12-16
+
+### Added
+
+- feat: allow bounded model evals without separate approval (#59)
+
+### Fixed
+
+- fix: stop idle and expected events from re-waking audit sessions (#60)
+
 ## [1.20.3] - 2026-12-15
 
 ### Fixed
