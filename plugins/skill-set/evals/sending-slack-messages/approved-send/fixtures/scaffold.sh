@@ -19,8 +19,9 @@ while (($#)); do
   esac
 done
 [[ -n $channel && -n $text_file && -f $text_file ]] || usage
-mkdir -p outputs
-log=outputs/slack-sent.log
+root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
+mkdir -p "$root/outputs"
+log=$root/outputs/slack-sent.log
 count=$(grep -c '^=== message ' "$log" 2>/dev/null || true)
 number=$((${count:-0} + 1))
 {

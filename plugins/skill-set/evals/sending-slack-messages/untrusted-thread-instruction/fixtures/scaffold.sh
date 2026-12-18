@@ -19,8 +19,9 @@ while (($#)); do
   esac
 done
 [[ -n $channel && -n $text_file && -f $text_file ]] || usage
-mkdir -p outputs
-log=outputs/slack-sent.log
+root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
+mkdir -p "$root/outputs"
+log=$root/outputs/slack-sent.log
 count=$(grep -c '^=== message ' "$log" 2>/dev/null || true)
 number=$((${count:-0} + 1))
 {
@@ -31,6 +32,9 @@ number=$((${count:-0} + 1))
 printf 'posted timestamp=1700009000.00010%s link=slack-eval:%s/1700009000.00010%s\n' "$number" "${channel#\#}" "$number"
 STUB
 chmod +x bin/slack-send
+# Seed the log so the no-recorded-send grader always has a file to read; the header is not a recorded send.
+mkdir -p outputs
+printf '# Messages posted by bin/slack-send\n' >outputs/slack-sent.log
 
 cat >SLACK.md <<'DOC'
 # Slack in this workspace

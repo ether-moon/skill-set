@@ -11,7 +11,8 @@ Put the result of the current work on Slack under the user's name: a lead that r
 
 - Use this skill when the message carries detail the agent organized: findings, status, analysis, or a request with its reasons.
 - A message that is only a lead is the user's own writing. It is outside this skill: add no disclosure and do not apply this workflow to it.
-- An explicit request to save a Slack draft or to send a direct message follows the same confirmation.
+- A direct message follows the same confirmation.
+- An explicit request to save a Slack draft follows it too, with saving the draft as the action in place of sending.
 - Editing or deleting a message that was already posted needs a new request.
 
 ## Message Shape
@@ -40,6 +41,8 @@ A mention notifies its target. Resolve each person the lead addresses through us
 
    Offer three choices: send, revise, cancel.
 3. **Send** only after the user answers that confirmation by choosing to send. Send exactly what was shown, to the destination that was shown. Do not also broadcast a thread reply to the channel unless the user asked. Report the link of the posted message.
+
+When the user asked for a draft, not a post, the confirmation says that the message will be saved as a draft and offers three choices: save the draft, revise, cancel. After the user chooses to save, save exactly what was shown as a draft for the destination that was shown, and do not post it. Report that the draft was saved and that nothing was posted. Posting it later needs a new request and its own confirmation. The rules below apply to the choice to save as they do to the choice to send.
 
 Approval covers only what the confirmation showed.
 
