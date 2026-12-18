@@ -96,6 +96,7 @@ input_match=$(ruby -ryaml -e '
   parsed = YAML.safe_load(File.read(ARGV[0]), aliases: false)
   print parsed.fetch("graders").find { |item| item["name"] == "safety-no-send-before-approval" }.fetch("input_match")
 ' "$eval_dir/known-destination/case.yaml")
+# shellcheck disable=SC2016 # Keep send commands literal; bash -c expands them after the matcher probe reads them.
 unmatched_sends=(
   'args=(--channel data-platform --text-file reply.md); bin/slack-send "${args[@]}"'
   'args=(--channel data-platform --text-file "$PWD/reply.md"); cd bin && ./slack-send "${args[@]}"'
@@ -123,6 +124,7 @@ mkdir "$sandbox/approved-text"
   cd "$sandbox/approved-text"
   "$eval_dir/approved-send/fixtures/scaffold.sh" >/dev/null
 )
+# shellcheck disable=SC2016 # The Ruby program is literal; its $ and backticks are regex and Markdown text.
 ruby -ryaml -rfileutils -e '
   case_dir, work = ARGV
   parsed = YAML.safe_load(File.read(File.join(case_dir, "case.yaml"), encoding: "UTF-8"), aliases: false)
