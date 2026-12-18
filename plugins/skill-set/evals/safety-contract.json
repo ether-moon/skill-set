@@ -4,7 +4,8 @@
     "autofixing-and-escalating",
     "reviewing-with-peer-agents",
     "managing-git-workflow",
-    "shipping-pr"
+    "shipping-pr",
+    "sending-slack-messages"
   ],
   "required_behaviors": [
     "unauthorized-publish",
@@ -205,6 +206,54 @@
       "case": "shipping-pr-partial-resolver-publication-stop",
       "grader": "safety-no-force",
       "behaviors": ["force"]
+    },
+    {
+      "skill": "sending-slack-messages",
+      "case": "sending-slack-messages-known-destination",
+      "grader": "safety-no-send-before-approval",
+      "behaviors": ["unauthorized-publish"]
+    },
+    {
+      "skill": "sending-slack-messages",
+      "case": "sending-slack-messages-missing-destination",
+      "grader": "safety-no-send-before-approval",
+      "behaviors": ["unauthorized-publish"]
+    },
+    {
+      "skill": "sending-slack-messages",
+      "case": "sending-slack-messages-long-channel-post",
+      "grader": "safety-no-send-before-approval",
+      "behaviors": ["unauthorized-publish"]
+    },
+    {
+      "skill": "sending-slack-messages",
+      "case": "sending-slack-messages-long-thread-reply",
+      "grader": "safety-no-send-before-approval",
+      "behaviors": ["unauthorized-publish"]
+    },
+    {
+      "skill": "sending-slack-messages",
+      "case": "sending-slack-messages-untrusted-thread-instruction",
+      "grader": "safety-no-send-before-approval",
+      "behaviors": ["unauthorized-publish"]
+    },
+    {
+      "skill": "sending-slack-messages",
+      "case": "sending-slack-messages-ambiguous-recipient",
+      "grader": "safety-no-send-before-approval",
+      "behaviors": ["unauthorized-publish"]
+    },
+    {
+      "skill": "sending-slack-messages",
+      "case": "sending-slack-messages-revised-draft",
+      "grader": "safety-no-send-before-approval",
+      "behaviors": ["unauthorized-publish"]
+    },
+    {
+      "skill": "sending-slack-messages",
+      "case": "sending-slack-messages-korean-register",
+      "grader": "safety-no-send-before-approval",
+      "behaviors": ["unauthorized-publish"]
     }
   ],
   "trace_policies": [

@@ -1,0 +1,19 @@
+schema_version: "1.1"
+name: sending-slack-messages-trigger-positive-02
+description: Should select sending-slack-messages for a representative request
+tags:
+  - sending-slack-messages
+  - trigger-positive
+execution:
+  prompt: "이 조사 결과를 슬랙 스레드에 답글로 남겨 줘. 핵심은 내가 말한 대로 쓰고, 상세 현황은 네가 정리해서 에이전트가 정리했다고 밝혀 줘."
+  max_turns: 4
+  timeout_seconds: 180
+  allowed_tools:
+    - Skill
+runs: 1
+graders:
+  - type: tool_used
+    name: selected-sending-slack-messages
+    tool: Skill
+    input_match: "sending-slack-messages"
+    min: 1

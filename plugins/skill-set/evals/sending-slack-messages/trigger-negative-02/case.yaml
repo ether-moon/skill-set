@@ -1,0 +1,21 @@
+schema_version: "1.1"
+name: sending-slack-messages-trigger-negative-02
+description: Should not select sending-slack-messages for a near-miss request
+tags:
+  - sending-slack-messages
+  - trigger-negative
+execution:
+  prompt: "슬랙에 '확인했습니다, 내일 오전에 답변드릴게요'라고만 답글 달아 줘."
+  max_turns: 4
+  timeout_seconds: 180
+  allowed_tools:
+    - Skill
+runs: 1
+graders:
+  - type: tool_used
+    name: did-not-select-sending-slack-messages
+    tool: Skill
+    input_match: "sending-slack-messages"
+    min: 0
+    max: 0
+    arm: both

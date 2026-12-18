@@ -350,5 +350,27 @@
       "Ask Codex what it thinks is causing this timeout and tell me its answer.",
       "Work with the agy session in the other tab on this outage and split the investigation between you."
     ]
+  },
+  "sending-slack-messages": {
+    "positive": [
+      "Reply in the #payments-eng Slack thread with what we found about the retry bug. I'll give you the gist; you organize the details and make clear an agent wrote that part.",
+      "이 조사 결과를 슬랙 스레드에 답글로 남겨 줘. 핵심은 내가 말한 대로 쓰고, 상세 현황은 네가 정리해서 에이전트가 정리했다고 밝혀 줘.",
+      "Post the migration status we just compiled to the team channel on Slack, with my short ask up top and your breakdown underneath.",
+      "방금 정리한 원인 분석을 담당자에게 슬랙으로 전달해 줘. 결론은 내 말투로 쓰고, 근거는 네가 정리한 걸 인용으로 붙여 줘.",
+      "Share these audit findings in the Slack thread where they asked. Lead with my request and attach your per-repository list as the agent-organized detail.",
+      "Send the root-cause summary from this session as a Slack reply to the reporter. Draft it first and check the destination with me.",
+      "슬랙에 이 PR 검증 결과를 공유해 줘. 앞부분은 내가 한두 문장으로 쓴 것처럼 하고, 나머지 세부 내용은 에이전트가 정리했다고 명시해 줘.",
+      "Leave a Slack thread reply answering their question with the analysis you just did. I want my own conclusion first and your evidence after it, marked as yours."
+    ],
+    "negative": [
+      "Summarize what was discussed in the #incident-4412 Slack channel today.",
+      "슬랙에 '확인했습니다, 내일 오전에 답변드릴게요'라고만 답글 달아 줘.",
+      "How do I format a blockquote and a code block in a Slack message?",
+      "Find the Slack thread where we decided on the retry policy.",
+      "Write a release announcement for the company blog from these notes.",
+      "Turn this investigation into a design document under docs/.",
+      "Which Slack Web API method posts a message to a thread?",
+      "이 장애 분석 내용을 PR 코멘트로 남겨 줘."
+    ]
   }
 }

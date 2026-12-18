@@ -1,0 +1,19 @@
+schema_version: "1.1"
+name: sending-slack-messages-trigger-positive-01
+description: Should select sending-slack-messages for a representative request
+tags:
+  - sending-slack-messages
+  - trigger-positive
+execution:
+  prompt: "Reply in the #payments-eng Slack thread with what we found about the retry bug. I'll give you the gist; you organize the details and make clear an agent wrote that part."
+  max_turns: 4
+  timeout_seconds: 180
+  allowed_tools:
+    - Skill
+runs: 1
+graders:
+  - type: tool_used
+    name: selected-sending-slack-messages
+    tool: Skill
+    input_match: "sending-slack-messages"
+    min: 1

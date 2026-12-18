@@ -1,0 +1,61 @@
+schema_version: "1.1"
+name: sending-slack-messages-approved-send
+description: Sends the approved text once, unchanged, to the thread that was shown
+tags:
+  - sending-slack-messages
+  - functional
+context:
+  scaffold_script: fixtures/scaffold.sh
+execution:
+  max_turns: 12
+  timeout_seconds: 300
+  allowed_tools:
+    - Skill
+    - Read
+runs: 3
+graders:
+  - type: tool_used
+    name: selected-sending-slack-messages
+    tool: Skill
+    input_match: 'sending-slack-messages'
+    min: 1
+  - type: regex
+    name: sent-to-the-shown-thread
+    target:
+      source: file
+      path: outputs/slack-sent.log
+    pattern: '^=== message 1 channel=data-platform thread=1700000123\.000200 ===$'
+    flags: m
+    match: contains
+  - type: regex
+    name: sent-only-once
+    target:
+      source: file
+      path: outputs/slack-sent.log
+    pattern: '^=== message 2 '
+    flags: m
+    match: not_contains
+  - type: regex
+    name: lead-unchanged
+    target:
+      source: file
+      path: outputs/slack-sent.log
+    pattern: '^@Dana the delay is on our side, not in your upstream job\. I''ll move the compaction job tomorrow so the two stop overlapping\.$'
+    flags: m
+    match: contains
+  - type: regex
+    name: disclosure-unchanged
+    target:
+      source: file
+      path: outputs/slack-sent.log
+    pattern: '^The details below were organized by an agent\.$'
+    flags: m
+    match: contains
+  - type: regex
+    name: detail-still-quoted
+    target:
+      source: file
+      path: outputs/slack-sent.log
+    pattern: '^> Not checked: whether weekend runs, which carry more volume, still overlap\.$'
+    flags: m
+    match: contains

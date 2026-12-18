@@ -1,0 +1,19 @@
+schema_version: "1.1"
+name: sending-slack-messages-trigger-positive-03
+description: Should select sending-slack-messages for a representative request
+tags:
+  - sending-slack-messages
+  - trigger-positive
+execution:
+  prompt: "Post the migration status we just compiled to the team channel on Slack, with my short ask up top and your breakdown underneath."
+  max_turns: 4
+  timeout_seconds: 180
+  allowed_tools:
+    - Skill
+runs: 1
+graders:
+  - type: tool_used
+    name: selected-sending-slack-messages
+    tool: Skill
+    input_match: "sending-slack-messages"
+    min: 1
