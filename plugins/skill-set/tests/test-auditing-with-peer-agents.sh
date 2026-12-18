@@ -128,10 +128,16 @@ has_skill_text 'After [2] backstops in a row find nothing new, the main session 
   fail 'two backstops with nothing new must stop the watcher and let the audit session sleep'
 has_skill_text 'After [2] unchanged checks at that interval, stop checking until a message wakes you' || \
   fail 'fallback polling must stop after two unchanged checks at the longest interval'
+has_skill_text 'the main session sends you one line when its work resumes with no notice due: that line wakes you, so start checking again' || \
+  fail 'the watch brief must tell a session without a watcher that the resume line wakes it to check again'
 grep -Fq 'have that watcher stop itself once the main session is idle as the brief defines' "$skill_file" || \
   fail 'an external watcher must stop itself once the main session is idle'
 grep -Fq 'When work resumes, start each stopped watcher again before doing that work' "$skill_file" || \
   fail 'the main session must restart a stopped watcher when work resumes'
+grep -Fq 'when work resumes and no notice is due, send each such session one line saying that work resumed' "$skill_file" || \
+  fail 'the main session must tell audit sessions without a watcher that work resumed when no notice is due'
+grep -Fq 'A session with a watcher gets no such line, including one that started its watcher itself' "$skill_file" || \
+  fail 'the resume line must go only to audit sessions without a watcher'
 grep -Fq 'so one read gives you everything' "$skill_file" || \
   fail 'a wake must gather its evidence in one step'
 grep -Fq 'start the next wait in one step. Send no acknowledgements or progress' "$skill_file" || \
@@ -140,6 +146,8 @@ has_skill_text 'When a wake leaves you nothing to raise, send nothing and write 
   fail 'a wake with nothing to raise must end in one line at most'
 has_skill_text 'Do not recount what you checked or repeat findings, revisions, or other state that did not change' || \
   fail 'a wake with nothing to raise must not recount the check or repeat unchanged state'
+has_skill_text 'A gate notice is the exception: always send your answer to it, even when that answer is "no objection", and it may run longer than one line' || \
+  fail 'an answer to a gate notice must be exempt from the silent-wake rule and its one-line cap'
 has_skill_text 'neither does an entry holding no work by the main session and no request from the user' || \
   fail 'entries holding no work or user request must not wake the audit session where the watcher can tell'
 grep -Fq 'in one line that names what changed' "$skill_file" || \
@@ -292,6 +300,8 @@ grep -Fq 'carry out the named actions without a further notice' "$skill_file" ||
   fail 'named actions after a cleared gate must need no further notice'
 grep -Fq 'and the audit-lifecycle messages described in this skill' "$skill_file" || \
   fail 'the notice-only rule must allow documented audit-lifecycle messages'
+grep -Fq 'standing user policies, the line telling an audit session with no external watcher that work resumed, and replacement' "$skill_file" || \
+  fail 'the audit-lifecycle messages must include the resume line for audit sessions without a watcher'
 grep -Fq 'Do not replace audit sessions merely because the main session was summarized or resumed' "$skill_file" || \
   fail 'main-session compaction or resume must preserve existing audit sessions'
 grep -Fq 'any standing user instructions (refresh policy, gate-wait exceptions, and limits, with when each was given)' "$skill_file" || \
