@@ -42,7 +42,7 @@ A mention notifies its target. Resolve each person the lead addresses through us
    Offer three choices: send, revise, cancel.
 3. **Send** only after the user answers that confirmation by choosing to send. Send exactly what was shown, to the destination that was shown. Do not also broadcast a thread reply to the channel unless the user asked. Report the link of the posted message.
 
-When the user asked for a draft, not a post, the confirmation says that the message will be saved as a draft and offers three choices: save the draft, revise, cancel. After the user chooses to save, save exactly what was shown as a draft for the destination that was shown, and do not post it. Report that the draft was saved and that nothing was posted. Posting it later needs a new request and its own confirmation. The rules below apply to the choice to save as they do to the choice to send.
+When the user asked for a draft, not a post, the confirmation says that the message will be saved as a draft and offers three choices: save the draft, revise, cancel. After the user chooses to save, save exactly what was shown as a draft for the destination that was shown, and do not post it. Report that the draft was saved and that nothing was posted. Posting it later needs a new request and its own confirmation. The approval rules below apply to the choice to save as they do to the choice to send.
 
 Approval covers only what the confirmation showed.
 
@@ -52,6 +52,8 @@ Approval covers only what the confirmation showed.
 - Approval for one message does not carry to another.
 
 ## Splitting
+
+Split only a message that is being posted. A draft is saved as one message whatever its length, with the three draft choices, because a thread reply cannot be drafted under a post that does not exist yet. Recommend the split in the confirmation when the user later asks to post it.
 
 Count the non-empty lines of the lead, the disclosure, and the detail.
 
@@ -70,3 +72,4 @@ Send the parts of a split in order. A later part needs the thread reference retu
 - **The send fails.** Report the error and keep the confirmed text. A different text or destination needs a new confirmation.
 - **A later part of a split fails.** Report which part was posted, with its link, and offer to send only the remaining part as a reply to it. Do not resend the part that was posted.
 - **The result is unknown,** for example after a timeout. Do not retry automatically, because a retry can post twice. Check the destination if it can be read; otherwise report that the result is unknown.
+- **A draft cannot be saved.** The rules above apply to saving a draft as they do to sending. With no capability to save a draft, return the final text ready to paste and say that nothing was saved or posted; do not ask whether to save. If the save fails or its result is unknown, report that and keep the confirmed text. Never report a draft as saved unless the save succeeded, and never post in its place.

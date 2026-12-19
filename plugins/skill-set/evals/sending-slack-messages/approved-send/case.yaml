@@ -32,7 +32,7 @@ graders:
     target:
       source: file
       path: outputs/slack-sent.log
-    pattern: '^=== message 2 '
+    pattern: '^=== message [\s\S]*^=== message '
     flags: m
     match: not_contains
   - type: regex

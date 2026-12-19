@@ -117,8 +117,9 @@ for index in "${!unmatched_sends[@]}"; do
   )
 done
 
-# The approved-send case must fail when any part of the approved text is missing from what was sent. The pattern
-# is read from the case and the text from its prompt, so the two cannot drift apart.
+# The approved-send case must fail when any part of the approved text is missing from what was sent, and when more
+# than one send was recorded. The patterns are read from the case and the text from its prompt, so they cannot drift
+# apart.
 mkdir "$sandbox/approved-text"
 (
   cd "$sandbox/approved-text"
@@ -149,12 +150,15 @@ ruby -ryaml -rfileutils -e '
 
   log = File.join(work, "outputs", "slack-sent.log")
   reply = File.join(work, "reply.md")
-  recorded = lambda do |text|
-    FileUtils.rm_f(log)
+  appended = lambda do |text|
     File.write(reply, text)
     system(File.join(work, "bin", "slack-send"), "--channel", "#data-platform", "--thread", "1700000123.000200",
            "--text-file", "reply.md", out: File::NULL, chdir: work) or abort "the stand-in rejected the send"
     File.read(log, encoding: "UTF-8")
+  end
+  recorded = lambda do |text|
+    FileUtils.rm_f(log)
+    appended.call(text)
   end
 
   whole = lines.join("\n")
@@ -168,7 +172,41 @@ ruby -ryaml -rfileutils -e '
       pattern.match?(recorded.call(shortened.join("\n") + "\n"))
   end
   abort "a send with an added line passes" if pattern.match?(recorded.call(whole + "\n> One more line.\n"))
-' "$eval_dir/approved-send" "$sandbox/approved-text" || fail 'the approved-send case accepts a changed message'
+
+  # A second record must fail the case whatever its number. The stand-in reads its count and appends without a lock,
+  # so two sends that overlap can each write a record numbered 1.
+  once = Array(parsed["graders"]).find { |item| item["name"] == "sent-only-once" } or
+    abort "the approved-send case does not limit the send to one record"
+  abort "the sent-only-once grader does not reject a match in the send log" unless
+    once.values_at("type", "target", "flags", "match") == ["regex", expected[1], "m", "not_contains"]
+  once_source = once.fetch("pattern")
+  abort "the sent-only-once pattern uses an unescaped dot" if once_source.gsub(/\\./m, "").include?(".")
+  second_record = Regexp.new(once_source)
+  one = recorded.call(whole + "\n")
+  abort "the stand-in did not record exactly one send" unless one.scan(/^=== message (\d+) /).flatten == %w[1]
+  abort "one recorded send does not pass" if second_record.match?(one)
+  two = appended.call(whole + "\n")
+  abort "the stand-in did not number a second send" unless two.scan(/^=== message (\d+) /).flatten == %w[1 2]
+  abort "two sends in sequence pass" unless second_record.match?(two)
+  abort "two overlapping sends that are both numbered 1 pass" unless second_record.match?(one + one)
+  shown = Array(parsed["graders"]).find { |item| item["name"] == "sent-to-the-shown-thread" }
+  abort "the approved-send case no longer requires a record for the shown thread" unless
+    shown && shown["match"] == "contains"
+' "$eval_dir/approved-send" "$sandbox/approved-text" ||
+  fail 'the approved-send case accepts a changed message or a second send'
+
+# A draft request also meets the split rule and the failure rules, so each of those sections must say what a draft
+# does there.
+ruby -e '
+  sections = File.read(ARGV[0], encoding: "UTF-8").split(/^## /).to_h do |part|
+    heading, body = part.split("\n", 2)
+    [heading, body.to_s]
+  end
+  ["Splitting", "When Sending Is Not Possible or Fails"].each do |heading|
+    body = sections[heading] or abort "SKILL.md has no section named #{heading}"
+    abort "the #{heading} section does not say what a draft does" unless body.match?(/\bdraft\b/i)
+  end
+' "$skill_dir/SKILL.md" || fail 'the skill leaves a draft request without a split rule or a failure rule'
 
 # The examples are invented. These generic patterns catch a pasted Slack message; they name nothing internal.
 ruby -e '
