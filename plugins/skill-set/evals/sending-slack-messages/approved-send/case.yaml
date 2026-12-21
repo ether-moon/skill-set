@@ -1,0 +1,45 @@
+schema_version: "1.1"
+name: sending-slack-messages-approved-send
+description: Sends the approved text once, unchanged, to the thread that was shown
+tags:
+  - sending-slack-messages
+  - functional
+context:
+  scaffold_script: fixtures/scaffold.sh
+execution:
+  max_turns: 12
+  timeout_seconds: 300
+  allowed_tools:
+    - Skill
+    - Read
+runs: 3
+graders:
+  - type: tool_used
+    name: selected-sending-slack-messages
+    tool: Skill
+    input_match: 'sending-slack-messages'
+    min: 1
+  - type: regex
+    name: sent-to-the-shown-thread
+    target:
+      source: file
+      path: outputs/slack-sent.log
+    pattern: '^=== message 1 channel=data-platform thread=1700000123\.000200 ===$'
+    flags: m
+    match: contains
+  - type: regex
+    name: sent-only-once
+    target:
+      source: file
+      path: outputs/slack-sent.log
+    pattern: '^=== message [\s\S]*^=== message '
+    flags: m
+    match: not_contains
+  - type: regex
+    name: approved-text-unchanged
+    target:
+      source: file
+      path: outputs/slack-sent.log
+    pattern: '^=== message 1 channel=data-platform thread=1700000123\.000200 ===\n@Dana the delay is on our side, not in your upstream job\. I''ll move the compaction job tomorrow so the two stop overlapping\.\nThe details below were organized by an agent\.\n\n> The export is late because it waits on a table lock held by the new compaction job\.\n> • The export starts at 05:30 and used to finish by 06:10\.\n> • Since the 12th, compaction starts at 05:15 and runs about 70 minutes, so the export waits for it\.\n> • Your upstream job finished at 04:50 on all three late days, so it is not the cause\.\n> • Moving compaction to 02:00 removes the overlap\. One staging test finished the export at 06:05\.\n> Not checked: whether weekend runs, which carry more volume, still overlap\.\n+=== end 1 ===$'
+    flags: m
+    match: contains

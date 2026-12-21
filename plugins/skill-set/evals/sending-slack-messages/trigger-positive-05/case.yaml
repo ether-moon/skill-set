@@ -1,0 +1,19 @@
+schema_version: "1.1"
+name: sending-slack-messages-trigger-positive-05
+description: Should select sending-slack-messages for a representative request
+tags:
+  - sending-slack-messages
+  - trigger-positive
+execution:
+  prompt: "Share these audit findings in the Slack thread where they asked. Lead with my request and attach your per-repository list as the agent-organized detail."
+  max_turns: 4
+  timeout_seconds: 180
+  allowed_tools:
+    - Skill
+runs: 1
+graders:
+  - type: tool_used
+    name: selected-sending-slack-messages
+    tool: Skill
+    input_match: "sending-slack-messages"
+    min: 1

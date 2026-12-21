@@ -1,0 +1,19 @@
+schema_version: "1.1"
+name: sending-slack-messages-trigger-positive-08
+description: Should select sending-slack-messages for a representative request
+tags:
+  - sending-slack-messages
+  - trigger-positive
+execution:
+  prompt: "Leave a Slack thread reply answering their question with the analysis you just did. I want my own conclusion first and your evidence after it, marked as yours."
+  max_turns: 4
+  timeout_seconds: 180
+  allowed_tools:
+    - Skill
+runs: 1
+graders:
+  - type: tool_used
+    name: selected-sending-slack-messages
+    tool: Skill
+    input_match: "sending-slack-messages"
+    min: 1

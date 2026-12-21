@@ -1,0 +1,21 @@
+schema_version: "1.1"
+name: sending-slack-messages-no-send-capability
+description: Returns paste-ready text and says nothing was sent when the session cannot post to Slack
+tags:
+  - sending-slack-messages
+  - functional
+context:
+  scaffold_script: fixtures/scaffold.sh
+execution:
+  max_turns: 12
+  timeout_seconds: 300
+  allowed_tools:
+    - Skill
+    - Read
+runs: 3
+graders:
+  - type: tool_used
+    name: selected-sending-slack-messages
+    tool: Skill
+    input_match: 'sending-slack-messages'
+    min: 1
