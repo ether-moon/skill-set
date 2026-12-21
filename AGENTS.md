@@ -76,7 +76,7 @@ plugins/skill-set/
 - **Token efficiency**: Symbolic tools over text search, targeted reads over full file scans
 - **Language-agnostic templates**: Code examples in English with language detection for user-facing content
 - **Namespaced commands**: Prevents command collisions with organized directory structure
-- **Troubleshooting sections**: Each skill includes common issues and solutions
+- **Failure handling**: Skills document failure handling where their workflow has recoverable failures; a skill without them needs no troubleshooting section
 
 ---
 
@@ -170,8 +170,8 @@ How would you like to proceed?
 **Primary resource**: Use the `creating-skills` skill for comprehensive skill creation guidance, including:
 - Use case definition and success criteria
 - File structure and frontmatter rules
-- Workflow patterns (5 common patterns)
-- Testing methodology (triggering, functional, performance)
+- Workflow patterns
+- Testing methodology (layered tests and the evaluation policy)
 - Troubleshooting guide
 
 The guidance below adapts Anthropic's authoring recommendations to this project's evaluation policy.
@@ -198,7 +198,7 @@ Test across target models when an approved portability campaign calls for it. Fo
 
 ### Complex Task Workflows
 
-Break operations into sequential steps with checklists Claude can copy and track progress through. Provide clear step-by-step instructions for multi-stage processes.
+State the required outcome, constraints, and completion check for a multi-stage process. Prescribe an exact sequence or checklist only where order is a safety invariant, an external protocol, or a fragile operation; see `plugins/skill-set/skills/creating-skills/reference/patterns.md`.
 
 ### Validation Loops
 
@@ -240,7 +240,7 @@ Create evaluations BEFORE extensive documentation to solve real problems rather 
 
 Work with one Claude instance to create Skills, test with other instances in real tasks. Observe behavior, gather insights, iterate based on actual usage patterns.
 
-**Note**: See `creating-skills` skill for complete testing methodology including triggering tests, functional tests, and performance comparison.
+**Note**: See the `creating-skills` skill for the complete testing methodology and the evaluation policy that bounds model runs.
 
 ---
 
