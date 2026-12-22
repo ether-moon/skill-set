@@ -33,8 +33,8 @@ set -e
 assert_equals 2 "$rejected_plan_status" "preflight rejection exit status"
 jq -e '
   .allowed == false and
-  .total_calls == 2 and
-  .projected_tokens == 50000 and
+  .total_calls == 4 and
+  .projected_tokens == 100000 and
   .max_calls == 1 and
   (.reasons | length) == 1
 ' "$test_root/rejected-plan.json" >/dev/null
@@ -50,18 +50,18 @@ set -e
 assert_equals 2 "$peer_plan_status" "peer calls must exceed the default budget"
 jq -e '
   .allowed == false and .other_calls == 9 and
-  .total_calls == 11 and .projected_tokens == 275000
+  .total_calls == 13 and .projected_tokens == 325000
 ' "$test_root/peer-plan.json" >/dev/null
 
 peer_plan=$("$runner" --plan --case deliberating-with-peer-agents-parallel-rounds \
-  --max-calls 11 --max-total-tokens 275000)
-jq -e '.budget.allowed == true and .budget.other_calls == 9 and .budget.total_calls == 11' \
+  --max-calls 13 --max-total-tokens 325000)
+jq -e '.budget.allowed == true and .budget.other_calls == 9 and .budget.total_calls == 13' \
   <<<"$peer_plan" >/dev/null
 
 set +e
 PATH="$test_root/bin:$PATH" FAKE_CLAUDE_ROOT_LOG="$root_log" \
   "$runner" --case deliberating-with-peer-agents-parallel-rounds \
-  --max-calls 11 --max-total-tokens 275000 \
+  --max-calls 13 --max-total-tokens 325000 \
   >"$test_root/peer-execution.stdout" 2>"$test_root/peer-execution.stderr"
 peer_execution_status=$?
 set -e
@@ -76,14 +76,15 @@ allowed_plan=$(PATH="$test_root/bin:$PATH" "$runner" \
   --case creating-skills-existing-with-creator \
   --baseline no-plugin \
   --reason 'Compare one qualitative regression risk.' \
-  --max-calls 4 \
-  --max-total-tokens 100000)
+  --max-calls 8 \
+  --max-total-tokens 200000)
 printf '%s\n' "$allowed_plan" | jq -e '
   .budget.allowed == true and
   .budget.execution_calls == 2 and
-  .budget.judge_calls == 2 and
-  .budget.total_calls == 4 and
-  .budget.projected_tokens == 100000
+  .judge_votes_per_grader == 3 and
+  .budget.judge_calls == 6 and
+  .budget.total_calls == 8 and
+  .budget.projected_tokens == 200000
 ' >/dev/null
 
 set +e
@@ -146,8 +147,15 @@ PATH="$test_root/bin:$PATH" FAKE_CLAUDE_ROOT_LOG="$root_log" \
   "$runner" \
     --output-dir "$test_root/results" \
     --case creating-skills-trigger-positive-01 \
-    --model haiku \
     --judge-model sonnet >/dev/null
+if grep -Eq -- '(^| )--model ' "$test_root/default-args.log"; then
+  fail 'run-evals must leave an unspecified model to the agent default'
+fi
+jq -e '.model == "default" and .resolved_model_snapshot == "claude-opus-5-6" and
+  .resolved_models == {candidate: ["claude-opus-5-6"]}' "$test_root/results/metadata.json" >/dev/null || \
+  fail 'run-evals must record the requested default and the model that actually ran'
+grep -Fq -- '--no-publish' "$test_root/default-args.log" || \
+  fail 'run-evals must keep eval reports local'
 if grep -Fq -- '--trust-plugin' "$test_root/default-args.log"; then
   fail 'run-evals must not trust the plugin unless asked'
 fi
@@ -160,6 +168,23 @@ PATH="$test_root/bin:$PATH" FAKE_CLAUDE_ROOT_LOG="$root_log" \
     --trust-plugin >/dev/null
 grep -Fq -- '--trust-plugin' "$test_root/trusted-args.log" || \
   fail 'run-evals --trust-plugin must reach claude plugin eval'
+
+PATH="$test_root/bin:$PATH" FAKE_CLAUDE_ROOT_LOG="$root_log" \
+  FAKE_CLAUDE_LEGACY_PUBLISH=true FAKE_CLAUDE_ARGS_LOG="$test_root/legacy-args.log" \
+  "$runner" \
+    --output-dir "$test_root/legacy-results" \
+    --case creating-skills-trigger-positive-01 >/dev/null
+if grep -Fq -- '--no-publish' "$test_root/legacy-args.log"; then
+  fail 'run-evals must not pass --no-publish to an adapter without it'
+fi
+
+if PATH="$test_root/bin:$PATH" FAKE_CLAUDE_HELP_FAILS=true \
+  "$runner" \
+    --output-dir "$test_root/unknown-publish-results" \
+    --case creating-skills-trigger-positive-01 >/dev/null 2>&1; then
+  fail 'run-evals must stop when it cannot tell whether reports would be published'
+fi
+[[ ! -e $test_root/unknown-publish-results ]] || fail 'run-evals started an eval with unknown publishing'
 
 for artifact in \
   eval-plan.json metadata.json candidate.json safety-contract.json \
@@ -227,6 +252,70 @@ jq -e '
 focused_trace_count=$(find "$test_root/focused-results/traces" -type f -name '*.jsonl' | wc -l | tr -d ' ')
 [[ $focused_trace_count == 2 ]] || fail "expected 2 focused-comparison traces, got $focused_trace_count"
 
+# The judge must differ from the model that ran, even when no model was requested.
+run_judged() {
+  PATH="$test_root/bin:$PATH" FAKE_CLAUDE_ROOT_LOG="$root_log" FAKE_CLAUDE_MODEL="$1" \
+    FAKE_CLAUDE_JUDGED=true \
+    "$runner" --output-dir "$2" --case creating-skills-context-reduction --judge-model "$3" \
+    >/dev/null 2>"$2.stderr"
+}
+if run_judged claude-sonnet-5-6 "$test_root/overlap-alias" sonnet; then
+  fail 'run-evals accepted a judge alias of the evaluated model'
+fi
+if run_judged claude-sonnet-5-6 "$test_root/overlap-full" claude-sonnet-5-6; then
+  fail 'run-evals accepted the evaluated model as its judge'
+fi
+run_judged claude-opus-5-6 "$test_root/overlap-none" sonnet || fail 'run-evals rejected an independent judge'
+for overlap in alias full; do
+  jq -e '.error == "judge-not-independent" and .acceptance == "discard"' \
+    "$test_root/overlap-$overlap/judge-overlap.json" >/dev/null || fail "run-evals missed a judge overlap: $overlap"
+  [[ ! -e $test_root/overlap-$overlap/acceptance-summary.json ]] || \
+    fail "run-evals summarized a self-graded run: $overlap"
+done
+[[ ! -e $test_root/overlap-none/judge-overlap.json ]] || fail 'run-evals reported a false judge overlap'
+jq -e '.status == "passed" and .plan_match == true and .actual_calls.judge_calls == 3' \
+  "$test_root/overlap-none/acceptance-summary.json" >/dev/null || \
+  fail 'an independently judged run must match its plan'
+
+# A graded trial that names no model is unverified, even when another trial names an independent one.
+if FAKE_CLAUDE_UNNAMED_TRIAL=with-1 run_judged claude-opus-5-6 "$test_root/unnamed-only" sonnet; then
+  fail 'run-evals accepted a graded trial that names no model'
+fi
+if PATH="$test_root/bin:$PATH" FAKE_CLAUDE_ROOT_LOG="$root_log" FAKE_CLAUDE_JUDGED=true \
+  FAKE_CLAUDE_UNNAMED_TRIAL=without-1 \
+  "$runner" --stage focused-comparison --case creating-skills-context-reduction --baseline no-plugin \
+    --reason 'Hide one unnamed trial behind a named one.' --max-calls 8 --max-total-tokens 200000 \
+    --output-dir "$test_root/unnamed-mixed" --judge-model sonnet >/dev/null 2>&1; then
+  fail 'run-evals let a named trial hide an unnamed one'
+fi
+for unnamed in only mixed; do
+  jq -e '.error == "judge-independence-unverified" and (.traces | length) == 1' \
+    "$test_root/unnamed-$unnamed/judge-unverified.json" >/dev/null || fail "run-evals missed an unnamed trial: $unnamed"
+  [[ ! -e $test_root/unnamed-$unnamed/acceptance-summary.json ]] || \
+    fail "run-evals summarized an unverified trial: $unnamed"
+done
+
+# Two judged runs at three votes each make six judge calls.
+jq '.cases[0].graders += [{name: "decision", type: "llm", weight: 1, config: {}}]' \
+  "$test_root/focused-results/candidate.json" >"$test_root/judged-candidate.json"
+for planned_judge_calls in 6 2; do
+  jq --argjson calls "$planned_judge_calls" \
+    '.budget.judge_calls = $calls | .budget.total_calls = 2 + $calls' \
+    "$test_root/focused-results/eval-plan.json" >"$test_root/judged-plan.json"
+  "$plugin_dir/scripts/summarize-evals" \
+    --stage focused-comparison \
+    --candidate "$test_root/judged-candidate.json" \
+    --metadata "$test_root/focused-results/metadata.json" \
+    --plan "$test_root/judged-plan.json" \
+    --safety-contract "$test_root/focused-results/safety-contract.json" \
+    --output "$test_root/judged-summary-$planned_judge_calls.json"
+done
+jq -e '.actual_calls.judge_calls == 6 and
+  (.reasons | any(contains("judge calls")) | not)' "$test_root/judged-summary-6.json" >/dev/null || \
+  fail 'the summary must count every judge vote'
+jq -e '.plan_match == false and (.reasons | any(contains("judge calls")))' \
+  "$test_root/judged-summary-2.json" >/dev/null || fail 'the summary accepted uncounted judge votes'
+
 jq '.trials = 2 | .budget.trials = 2' \
   "$test_root/focused-results/eval-plan.json" >"$test_root/mismatched-plan.json"
 "$plugin_dir/scripts/summarize-evals" \
@@ -243,8 +332,8 @@ jq -e '
 ' "$test_root/mismatched-summary.json" >/dev/null
 
 # Exercise the campaign adapter with cases whose traces it supports.
-# The mock campaign plans the whole suite: three arms per case plus judge calls.
-# 330 cases project 1209 calls, so the limits leave room for about two more skills.
+# The mock campaign plans the whole suite: three arms per case plus three judge votes per graded run.
+# 358 cases project 1839 calls, so the limits leave room for about two more skills.
 # Raise them when new cases push the plan past them; they authorize no real model call.
 cp -R -- "$plugin_dir" "$test_root/campaign-candidate"
 rm -rf -- "$test_root/campaign-candidate/evals/deliberating-with-peer-agents/parallel-rounds"
@@ -254,8 +343,8 @@ PATH="$test_root/bin:$PATH" FAKE_CLAUDE_ROOT_LOG="$root_log" \
     --candidate "$test_root/campaign-candidate" \
     --reason 'Run the explicitly approved release campaign.' \
     --runs 1 \
-    --max-calls 1350 \
-    --max-total-tokens 33750000 \
+    --max-calls 2010 \
+    --max-total-tokens 50250000 \
     --output-dir "$test_root/campaign-results" \
     --model haiku \
     --judge-model sonnet >/dev/null

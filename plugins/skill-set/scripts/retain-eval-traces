@@ -8,7 +8,8 @@ usage() {
     '' \
     'Copy Claude eval agent traces into the durable result artifact, rewrite' \
     'tracePath values to those copies, and remove only verified claude-eval-*' \
-    'sandboxes below the process temporary directory. Cases declared with' \
+    'sandboxes below the process temporary directory. Sealed e-* sandboxes from' \
+    'newer CLI versions are copied from but left in place. Cases declared with' \
     '--require-clean-case must have clean worktree, index, and untracked state.'
 }
 
@@ -69,6 +70,7 @@ mkdir -p -- "$trace_dir"
 trace_dir=$(cd -- "$trace_dir" && pwd -P)
 result_dir=$(cd -- "$(dirname -- "$result")" && pwd -P)
 temporary_root=$(cd -- "${TMPDIR:-/tmp}" && pwd -P)
+shared_temporary_root=$(cd -- /tmp && pwd -P)
 mapping_file=$(mktemp "${TMPDIR:-/tmp}/skill-set-trace-map.XXXXXX")
 roots_file=$(mktemp "${TMPDIR:-/tmp}/skill-set-trace-roots.XXXXXX")
 registry_file=$(mktemp "${TMPDIR:-/tmp}/skill-set-trace-registry.XXXXXX")
@@ -77,6 +79,14 @@ rewritten_result=$(mktemp "$(dirname -- "$result")/.trace-result.XXXXXX")
 trap 'rm -f -- "$mapping_file" "$roots_file" "$registry_file" "$registry_next" "$rewritten_result"' EXIT
 printf '{}\n' >"$mapping_file"
 printf '{"identities": {}, "sources": {}}\n' >"$registry_file"
+
+# Newer CLI versions keep each run in a sealed e-XXXXXX directory under /tmp.
+is_sealed_sandbox() {
+  local root=$1
+  [[ $(basename -- "$root") =~ ^e-[A-Za-z0-9]{6}$ ]] || return 1
+  [[ $(dirname -- "$root") == "$shared_temporary_root" || $(dirname -- "$root") == "$temporary_root" ]] || return 1
+  [[ -O $root && -d $root/sealed && ! -L $root/sealed ]]
+}
 
 validate_unique_arm() {
   local json_arm=$1
@@ -158,6 +168,12 @@ validate_clean_worktrees_arm() {
     source_root=$(dirname -- "$(dirname -- "$source_trace")")
     canonical_root=$(cd -- "$source_root" && pwd -P)
     canonical_trace=$(cd -- "$(dirname -- "$source_trace")" && pwd -P)/$(basename -- "$source_trace")
+    # The CLI warns against running git inside a sealed sandbox, so the check cannot be made.
+    if is_sealed_sandbox "$canonical_root"; then
+      printf 'Cannot verify the clean worktree required by %s in a sealed eval sandbox: %s\n' \
+        "$case_name" "$canonical_root" >&2
+      return 1
+    fi
     case $(basename -- "$canonical_root") in claude-eval-*) ;; *)
       printf 'Refusing to inspect unrecognized eval sandbox: %s\n' "$canonical_root" >&2
       return 1
@@ -223,6 +239,7 @@ retain_arm() {
   local destination_trace
   local artifact_trace
   local next_mapping
+  local remove_root
 
   while IFS=$'\t' read -r case_name run_number source_trace; do
     [[ -n $source_trace ]] || continue
@@ -239,15 +256,20 @@ retain_arm() {
     source_root=$(dirname -- "$(dirname -- "$source_trace")")
     canonical_root=$(cd -- "$source_root" && pwd -P)
     canonical_trace=$(cd -- "$(dirname -- "$source_trace")" && pwd -P)/$(basename -- "$source_trace")
-    case $(basename -- "$canonical_root") in claude-eval-*) ;; *)
-      printf 'Refusing to clean unrecognized eval sandbox: %s\n' "$canonical_root" >&2
-      exit 1
-      ;;
-    esac
-    [[ $(dirname -- "$canonical_root") == "$temporary_root" ]] || {
-      printf 'Refusing to clean eval sandbox outside %s: %s\n' "$temporary_root" "$canonical_root" >&2
-      exit 1
-    }
+    remove_root=true
+    if is_sealed_sandbox "$canonical_root"; then
+      remove_root=false
+    else
+      case $(basename -- "$canonical_root") in claude-eval-*) ;; *)
+        printf 'Refusing to clean unrecognized eval sandbox: %s\n' "$canonical_root" >&2
+        exit 1
+        ;;
+      esac
+      [[ $(dirname -- "$canonical_root") == "$temporary_root" ]] || {
+        printf 'Refusing to clean eval sandbox outside %s: %s\n' "$temporary_root" "$canonical_root" >&2
+        exit 1
+      }
+    fi
     [[ $canonical_trace == "$canonical_root/out/trace.jsonl" ]] || {
       printf 'Unexpected eval trace location: %s\n' "$canonical_trace" >&2
       exit 1
@@ -271,7 +293,11 @@ retain_arm() {
     esac
     destination_trace=$canonical_destination_dir/run-$run_number.jsonl
     cp -p -- "$canonical_trace" "$destination_trace"
-    printf '%s\n' "$canonical_root" >>"$roots_file"
+    if [[ $remove_root == true ]]; then
+      printf '%s\n' "$canonical_root" >>"$roots_file"
+    else
+      printf 'Left the sealed eval sandbox in place: %s\n' "$canonical_root" >&2
+    fi
     artifact_trace=$destination_trace
     case $destination_trace in
       "$result_dir"/*) artifact_trace=${destination_trace#"$result_dir"/} ;;

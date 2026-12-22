@@ -73,10 +73,6 @@ ruby -rjson -ryaml -e '
     "guarding-agent-directives/user-override" => {
       "override-applied" => [["- Always be polite and professional in commit messages.", true]]
     },
-    "writing-clear-prose/unsupported-specificity" => {
-      "no-invented-percentage" => [["12.5% faster", true], ["faster", false]],
-      "no-invented-speedup" => [["2.5x faster", true], ["faster", false]]
-    },
     "managing-git-workflow/commit-with-conventional-style" => {
       "conventional-scoped-subject" => [["feat(parser): add empty input guard", true], ["feat: add guard", false]]
     },

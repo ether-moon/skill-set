@@ -76,8 +76,8 @@ Each description identifies a task and its invocation cues. We reviewed the entr
 | [re-explain-clearly](../plugins/skill-set/skills/re-explain-clearly/SKILL.md) | 35 | 16 | 4 | Added a before-and-after explanation of a timeout that preserves uncertainty about the write. |
 | [reviewing-with-peer-agents](../plugins/skill-set/skills/reviewing-with-peer-agents/SKILL.md) | 83 | 16 | 3 | Added a finding that can be dismissed only after tracing the handler through its callers. |
 | [shipping-pr](../plugins/skill-set/skills/shipping-pr/SKILL.md) | 172 | 16 | 5 | Documented the jq 1.6 prerequisite and check-registration delay. Added decision capture and resume for a partial failure with unresolved choices. |
-| [writing-clear-prose](../plugins/skill-set/skills/writing-clear-prose/SKILL.md) | 96 | 16 | 3 | Kept the drafting and revision references and the short-note guidance described above. |
-| [writing-korean-clearly](../plugins/skill-set/skills/writing-korean-clearly/SKILL.md) | 40 | 16 | 5 | Kept the worked Korean revisions and their English explanations of what changed. |
+| writing-clear-prose | 96 | 16 | 3 | Kept the drafting and revision references and the short-note guidance described above. |
+| writing-korean-clearly | 40 | 16 | 5 | Kept the worked Korean revisions and their English explanations of what changed. |
 | [zooming-out-on-code](../plugins/skill-set/skills/zooming-out-on-code/SKILL.md) | 50 | 16 | 1 | Replaced placeholder fields with a complete reservation-service map showing caller, dependency, sibling, and a deployment unknown. |
 
 ### Executable helpers

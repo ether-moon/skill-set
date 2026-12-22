@@ -50,9 +50,8 @@ on:
         required: false
         type: string
       model:
-        description: Model identifier evaluated by the agent runs
+        description: Model identifier evaluated by the agent runs; omit for the agent default model
         required: false
-        default: haiku
         type: string
       judge_model:
         description: Independent model identifier used only by qualitative graders
@@ -101,10 +100,10 @@ jobs:
           mkdir -p eval-results
           args=(
             --stage "$EVAL_STAGE"
-            --model "$EVAL_MODEL"
             --judge-model "$JUDGE_MODEL"
             --output-dir eval-results
           )
+          [ -z "$EVAL_MODEL" ] || args+=(--model "$EVAL_MODEL")
           [ -z "$EVAL_CASE" ] || args+=(--case "$EVAL_CASE")
           [ "$EVAL_BASELINE" = none ] || args+=(--baseline "$EVAL_BASELINE")
           [ -z "$EVAL_REASON" ] || args+=(--reason "$EVAL_REASON")

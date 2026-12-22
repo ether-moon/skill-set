@@ -5,36 +5,27 @@ description: Re-explains an existing explanation, passage, term, or other suppli
 
 # Re-explain Clearly
 
-Restate the target content so the user can understand it without weakening its meaning. This is a language and clarity preference, not a new research or tool capability.
+The user read something and it did not land. Adding detail rarely fixes that. Give a shorter explanation aimed at what they are missing.
 
-## Establish the Target
+## Find What Did Not Land
 
-- Identify the exact explanation, passage, term, or supplied content the user wants clarified.
-- If the target is missing or ambiguous, ask one concise question to obtain it. Do not invent a source or intended meaning.
-- Use an output language the user explicitly requests. Otherwise continue in the language the user is currently using. Preserve exact code, API names, quoted text, and other identifiers when needed.
-- Do not require or silently infer an age, profession, or knowledge level. Use an audience or persona the user supplies when it helps; otherwise use neutral, respectful language.
+- Re-explain only the part the user pointed at. If you cannot tell what that is, ask one concise question instead of guessing.
+- Look for the likely cause: a term or label nobody defined, a missing reason, or no statement of what it means for the user. Fix that cause instead of paraphrasing every sentence.
 
 ## Re-explain
 
-1. State the central meaning directly.
-2. Use short sentences with one main idea each and concrete verbs.
-3. Keep necessary technical terms, and explain each one immediately in plain language.
-4. Add only the context needed to understand the target.
-5. Use an example or analogy only when it materially helps. State its limit when the limit matters.
-6. Match the depth and length to the source and the user's request. Be concise by default, then add layers when the topic requires them.
+- Open with what the thing is and what it means for the user: what happens, why it matters, and whether they need to decide or do anything. If there is a decision, name the options and what each one leads to.
+- Write it fresh in plain words rather than editing the old text. Replace labels coined during the work with what they refer to. Keep a technical term only if the user will meet it again, and explain it where it first appears.
+- Include only the details that support that point. Drop anything the user cannot use to understand or decide, such as hashes, file paths, and the history of the work, instead of moving it to the end. Aim for less text than the original unless the original was too terse to follow. If you left out something the user may want, say so in one line.
+- Use an example or analogy only when it makes the point faster than a direct statement.
 
-## Preserve the Source Contract
+## Stay Accurate
 
-Keep every material fact, number, uncertainty, condition, exception, causal direction, and distinction from the source. Do not turn a possibility into a certainty, an estimate into an exact value, or a conditional rule into a universal one.
+- Everything you say must match the source, including numbers, uncertainty, and cause. For example, "A timeout leaves the outcome of the write indeterminate" can become "The write timed out. The change may already have been saved." Both leave the outcome open.
+- Do not infer a purpose, plan, or consequence the source does not support, even to make the opening clearer. "Applies to 15% of users" does not mean "rolls out to 15% first".
+- Leaving out a detail is fine; leaving out a condition, exception, or uncertainty that would change what the user concludes or does is not. When the user asks to keep every fact or condition, keep them all.
+- Look something up only when you cannot explain the target correctly without it. If the original was wrong, or too unclear to explain, say so instead of smoothing it over. Do not add commentary on other gaps in it.
 
-Never trade correctness for simplicity. If the source itself is unclear or incomplete, identify that uncertainty instead of filling the gap.
+## Language and Audience
 
-For example, “A timeout leaves the outcome of the write indeterminate” can become “The write timed out. The change may already have been saved.” Both versions leave the outcome open.
-
-## Avoid
-
-- patronizing language or claims that the user should already understand;
-- fixed age-based or job-based stereotypes;
-- forced analogies, decorative examples, or unnecessary background;
-- English-only simplified-language rules when the user is speaking another language; and
-- silently changing the task into drafting, translation, summarization, research, or implementation.
+Use the output language the user asks for, otherwise the language they are using. Keep code, API names, and quoted text exact. Use an audience the user supplies, but do not assume an age, job, or knowledge level, and do not imply the user should have understood.
