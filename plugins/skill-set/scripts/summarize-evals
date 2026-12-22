@@ -274,7 +274,6 @@ jq -n \
     "improving-architecture",
     "managing-git-workflow",
     "shipping-pr",
-    "writing-clear-prose",
     "zooming-out-on-code"
   ];
   def mutation_skills: [
