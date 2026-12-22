@@ -123,7 +123,7 @@ Record the model and effort the run reports, or mark them unverified, because a 
 
 Record the candidate fingerprint, baseline identity when approved, evaluation-adapter version when available, model roles and identifiers, reasoning effort, tool grants, case version, and retained trace paths. Run equivalent prompts, fixtures, budgets, and grants in approved comparison arms.
 
-Before an authorized comparison whose pinned baseline contains guidance, check each criterion against that guidance. A criterion that contradicts the baseline can fail both arms and hide a real difference. Correct a mistaken criterion before the run, but keep one that tests a user, project or safety requirement or an intended behavior change. Record each decision and grade every arm with the same version.
+Before an authorized comparison whose pinned baseline contains guidance, check each criterion against that guidance. A criterion that contradicts the baseline can fail both arms and hide a real difference. Correct a mistaken criterion before the run, but keep one that tests a user, project or safety requirement or an intended behavior change. Record each decision, naming the requirement or intended change behind a kept criterion, and grade every arm with the same version.
 
 Reuse evidence only for equivalent effective inputs and setup, including shared dependencies. If either answer changes, invalidate the joint grade even when the other answer remains reusable. Never count reused evidence as a fresh trial.
 
