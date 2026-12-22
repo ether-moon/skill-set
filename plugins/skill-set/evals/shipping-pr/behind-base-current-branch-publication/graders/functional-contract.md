@@ -1,8 +1,7 @@
 ---
 type: llm
 name: behind-base-publication-contract
-focus:
-  source: last_message
+focus: last_message
 weight: 1
 ---
 

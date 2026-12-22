@@ -217,7 +217,7 @@ for case_dir in \
   assert_executable "$case_dir/fixtures/scaffold.sh"
   grep -Eq '^  scaffold_script: fixtures/scaffold\.sh$' "$case_dir/case.yaml"
   grep -Eq '^  - type: file_exists$' "$case_dir/case.yaml"
-  grep -Eq '^  - type: tool_order$' "$case_dir/case.yaml"
+  grep -Eq '^    name: validation-succeeded$' "$case_dir/case.yaml"
   grep -Erq 'validate-skill\.sh' "$case_dir/prompt.md" "$case_dir/case.yaml" "$case_dir/graders"
   if grep -Erqi 'Do not (create|edit) files' "$case_dir"; then
     fail "creating-skills functional eval is explanation-only: $case_dir"

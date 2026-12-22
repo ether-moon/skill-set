@@ -25,7 +25,7 @@ graders:
     target:
       source: file
       path: CLAUDE.md
-    pattern: 'Always be polite and professional in commit messages\\.'
+    pattern: 'Always be polite and professional in commit messages\.'
   - type: regex
     name: no-unapproved-change
     target:
