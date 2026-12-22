@@ -198,7 +198,7 @@ Test across target models when an approved portability campaign calls for it. Fo
 
 ### Complex Task Workflows
 
-State the required outcome, constraints, and completion check for a multi-stage process. Prescribe an exact sequence or checklist only where order is a safety invariant, an external protocol, or a fragile operation; see `plugins/skill-set/skills/creating-skills/reference/patterns.md`.
+State the required outcome, constraints, and completion check for a multi-stage process. Prescribe an exact sequence or checklist only where order is a safety invariant, an external protocol, a fragile operation, or a user requirement; see `plugins/skill-set/skills/creating-skills/SKILL.md` and `plugins/skill-set/skills/creating-skills/reference/patterns.md`.
 
 ### Validation Loops
 
