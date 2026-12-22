@@ -117,7 +117,7 @@ This skill does not decide:
 - how partial results from multiple workers are combined; or
 - when a PR/release workflow advances state.
 
-The caller owns orchestration and publication. This skill may perform a separately authorized capability, but it never grants that capability to itself.
+The caller owns orchestration and publication. This skill may perform a separately authorized capability, but it never grants that capability to itself. Perform an authorized commit, push, or comment only after successful edits are known.
 
 ## Failure Handling
 

@@ -14,7 +14,7 @@ If `CONTEXT.md` or relevant ADRs exist, read them as vocabulary and decision evi
 
 ## Evidence
 
-State the target's single domain responsibility, its direct callers, its direct dependencies, and the siblings in the same package or layer. Do not expand transitive graphs. Search re-exports, routes, and configuration if direct callers appear empty. Cite concrete paths, distinguish evidence from inference, and put unresolved or conflicting evidence under Unknowns. Stop after the five-field map.
+Identify the containing unit one level above the requested target and state its single domain responsibility, then the direct callers, direct dependencies, and siblings in the same package or layer. Do not expand transitive graphs. Search re-exports, routes, and configuration if direct callers appear empty. Cite concrete paths, distinguish evidence from inference, and put unresolved or conflicting evidence under Unknowns. Stop after the five-field map.
 
 ## Output
 
