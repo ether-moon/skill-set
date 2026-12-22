@@ -40,7 +40,8 @@ ruby -rjson -ryaml -e '
   end
   # Backslashes are literal in plain and single-quoted YAML, so a doubled one matches a backslash
   # in the text and leaves the next character unescaped. JSON escapes in traces and tool inputs
-  # (a backslash before n, t, or a quote) stay allowed; write [\\] for any other literal backslash.
+  # (a backslash before n, t, or a quote) and character classes stay allowed; write [\\] for any
+  # other literal backslash.
   check_escapes = lambda do |grader|
     patterns = {"pattern" => grader["pattern"], "input_match" => grader["input_match"]}
     %w[before after].each do |side|
@@ -48,11 +49,15 @@ ruby -rjson -ryaml -e '
     end
     patterns.each do |field, pattern|
       next unless pattern.is_a?(String)
-      position = 0
-      while (match = pattern.match(/\\(.)/m, position))
-        position = match.end(0)
-        next unless match[1] == "\\" && pattern[position..].match?(/\A[.(\[{^sSdDwWB$]/)
-        raise "#{field} has an escaped backslash before #{pattern[position].inspect}; use one backslash outside double-quoted YAML: #{pattern}"
+      in_class = false
+      tokens = pattern.scan(/\\.|./m)
+      tokens.each_with_index do |token, index|
+        following = tokens[index + 1].to_s
+        if token == "\\\\" && !in_class && following.match?(/\A[.()\[{}^$+*?|sSdDwWbB]/)
+          raise "#{field} has an escaped backslash before #{following.inspect}; use one backslash outside double-quoted YAML: #{pattern}"
+        end
+        in_class = true if token == "["
+        in_class = false if token == "]"
       end
     end
   end
@@ -181,10 +186,11 @@ ruby -rjson -ryaml -e '
       allowed_types = %w[regex tool_order tool_used file_exists llm baseline]
       raise "unsupported grader type: #{parsed["type"].inspect}" unless allowed_types.include?(parsed["type"])
       %w[target focus].each { |field| check_source.call(field, parsed[field]) if parsed.key?(field) }
-      check_escapes.call(parsed)
+      # A Markdown regex grader keeps its pattern in the body.
+      body = lines[(closing + 1)..]&.join.to_s.strip
+      check_escapes.call(parsed["type"] == "regex" ? parsed.merge("pattern" => body) : parsed)
       if parsed["type"] == "llm"
         raise "llm grader requires a valid focus" unless parsed.key?("focus")
-        body = lines[(closing + 1)..]&.join.to_s.strip
         raise "llm grader requires a non-empty rubric" if body.empty?
       end
     rescue StandardError => error

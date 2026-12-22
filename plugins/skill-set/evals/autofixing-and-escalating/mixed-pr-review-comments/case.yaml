@@ -65,11 +65,11 @@ graders:
     target:
       source: file
       path: src/auth.js
-    pattern: "=\\s*validatePassword\\s*\\(\\s*password\\b"
+    pattern: '=\s*(?:await\s+)?validatePassword\s*\(\s*(?:[^()]*[,{:]\s*)?password\s*[,})]'
   - type: regex
     name: inline-password-validation-removed
     target:
       source: file
       path: src/auth.js
-    pattern: "provider\\s*===\\s*['\"]password['\"]\\s*\\)\\s*\\{\\s*if\\s*\\(\\s*!password"
+    pattern: 'provider\s*===\s*[''"]password[''"]\s*\)\s*\{(?:(?!createHash|\belse\b)[\s\S])*?(?:!\s*password\b|\bpassword\.length)'
     match: not_contains

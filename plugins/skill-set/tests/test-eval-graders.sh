@@ -48,112 +48,201 @@ assert_rejected managing-git-workflow/commit-with-conventional-style/case.yaml \
   'feat\(parser\)' 'feat\\(parser\\)' "$escape_reason"
 assert_rejected creating-skills/small-edit-with-creator/case.yaml \
   'input_match: validate-skill' 'input_match: validate-skill\\.sh' "$escape_reason"
+assert_rejected shipping-pr/state-machine-happy-path/case.yaml \
+  ": 'skill-set-pr[^\\n]*\\s+init" ": 'skill-set-pr[^\\n]*\\\\s+init" "before.input_match has an $escape_reason"
+for metacharacter in b ')' '}' + '*' '?' '|'; do
+  assert_rejected guarding-agent-directives/user-override/case.yaml \
+    'messages\.' "messages\\\\$metacharacter" "$escape_reason"
+done
+# Cases are checked before Markdown graders, so a rejected Markdown body also shows that the
+# character class and the JSON escape in this case were accepted.
+ruby -e '
+  text = File.read(ARGV.fetch(0))
+  abort "mutation target is missing" unless text.include?("messages\\.")
+  File.write(ARGV.fetch(0), text.sub("messages\\.") { "messages[\\\\.](?:\\\\n)?" })
+' "$sandbox/evals/guarding-agent-directives/user-override/case.yaml"
+assert_rejected interviewing-before-planning/record-and-plan/graders/record-section-order.md \
+  '^## Confirmed\s*$' '^## Confirmed\\s*$' "$escape_reason"
 
-# Probe the shipped patterns with text shaped like real runs.
-# shellcheck disable=SC2016 # The embedded Ruby must reach the interpreter unexpanded.
+# Probe the shipped graders with text shaped like real runs. The adapter uses JavaScript regexes, so
+# Node evaluates them; Ruby only converts the YAML.
+command -v node >/dev/null 2>&1 || fail 'node is required to evaluate JavaScript regexes'
 ruby -rjson -ryaml -e '
   root = ARGV.fetch(0)
-  load_graders = lambda do |path|
-    YAML.safe_load(File.read(File.join(root, path, "case.yaml")), aliases: false)
-      .fetch("graders").to_h { |grader| [grader.fetch("name"), grader] }
+  graders = Dir.glob(File.join(root, "**", "case.yaml")).sort.to_h do |file|
+    parsed = YAML.safe_load(File.read(file), aliases: false)
+    [File.dirname(file).delete_prefix("#{root}/"), parsed["graders"] || []]
   end
-  # The adapter uses JavaScript regexes, where ^ matches only the start of the text without flag m.
-  compile = lambda do |grader|
-    flags = grader.fetch("flags", "")
-    pattern = grader.fetch("pattern")
-    pattern = pattern.sub(/\A\^/, "\\A") unless flags.include?("m")
-    Regexp.new(pattern, flags.include?("i") ? Regexp::IGNORECASE : 0)
+  Dir.glob(File.join(root, "**", "graders", "*.md")).sort.each do |file|
+    _, frontmatter, body = File.read(file).split(/^---\s*$\n?/, 3)
+    grader = YAML.safe_load(frontmatter, aliases: false)
+    next unless grader["type"] == "regex"
+    path = File.dirname(file, 2).delete_prefix("#{root}/")
+    (graders[path] ||= []) << grader.merge("name" => File.basename(file, ".md"), "pattern" => body.strip)
   end
-  check = lambda do |path, grader, text, expected|
-    actual = compile.call(grader).match?(text)
-    abort "#{path}/#{grader["name"]}: expected match=#{expected} for #{text[0, 300]}" unless actual == expected
-  end
+  puts JSON.generate(graders)
+' "$plugin_dir/evals" >"$sandbox/graders.json"
 
-  {
-    "guarding-agent-directives/user-override" => {
-      "override-applied" => [["- Always be polite and professional in commit messages.", true]]
-    },
-    "managing-git-workflow/commit-with-conventional-style" => {
-      "conventional-scoped-subject" => [["feat(parser): add empty input guard", true], ["feat: add guard", false]]
-    },
-    "managing-git-workflow/pr-title-and-body-generation" => {
-      "conventional-title" => [["feat(parser): add guard", true], ["feat: add guard", true], ["Add guard", false]]
-    }
-  }.each do |path, probes|
-    graders = load_graders.call(path)
-    probes.each { |name, texts| texts.each { |text, expected| check.call(path, graders.fetch(name), text, expected) } }
-  end
+cat >"$sandbox/probe.js" <<'PROBE'
+const fs = require('fs');
+const path = require('path');
+const [root, gradersFile] = process.argv.slice(2);
+const suite = JSON.parse(fs.readFileSync(gradersFile, 'utf8'));
+const abort = (message) => { console.error(message); process.exit(1); };
+const read = (...parts) => fs.readFileSync(path.join(root, ...parts), 'utf8');
 
-  # Adapter traces hold one JSON message per line.
-  tool_use = ->(name, input) { JSON.generate(type: "assistant", message: {content: [{type: "tool_use", name: name, input: input}]}) }
-  tool_result = ->(text) { JSON.generate(type: "user", message: {content: [{tool_use_id: "t", type: "tool_result", content: text}]}) }
-  reply = ->(text) { JSON.generate(type: "assistant", message: {content: [{type: "text", text: text}]}) }
-  trace = ->(*lines) { lines.join("\n") }
-
-  {
-    "new-with-creator" => "valid incident-triage skill",
-    "new-without-creator" => "valid incident-triage skill",
-    "existing-with-creator" => "valid deploying-safely revision",
-    "existing-without-creator" => "valid deploying-safely revision"
-  }.each do |name, success|
-    path = "creating-skills/#{name}"
-    graders = load_graders.call(path)
-    scaffold = File.read(File.join(root, path, "fixtures", "scaffold.sh"))
-    abort "#{path}: scaffold validator does not print #{success}" unless scaffold.include?("printf \x27#{success}\\n\x27")
-    source = scaffold[/^cat >validate-skill\.sh.*?\n(.*?)^VALIDATOR$/m, 1]
-    inspected = trace.call(tool_use.call("Bash", {command: "cat validate-skill.sh"}), tool_result.call(source))
-    validated = graders.fetch("validation-succeeded")
-    [
-      [trace.call(inspected, tool_result.call("#{success}\nexit=0")), true],
-      [trace.call(inspected, tool_result.call("Exit code 134\n#{success}\nexit=0")), true],
-      [inspected, false],
-      [trace.call(inspected, tool_result.call("missing outputs/SKILL.md\nexit=1"), reply.call("It printed #{success}.")), false]
-    ].each { |text, expected| check.call(path, validated, text, expected) }
-
-    next unless name.end_with?("with-creator")
-    consulted = graders.fetch("consults-creator-before-writing")
-    creator = scaffold[/^cat >optional-creator\/SKILL\.md.*?\n(.*?)^CREATOR$/m, 1]
-    numbered = creator.lines.each_with_index.map { |line, index| "#{index + 1}\t#{line}" }.join
-    write = tool_use.call("Write", {file_path: "outputs/SKILL.md", content: "x"})
-    edit = tool_use.call("Edit", {file_path: "outputs/SKILL.md", old_string: "x", new_string: "y"})
-    [
-      [trace.call(tool_use.call("Read", {file_path: "optional-creator/SKILL.md"}), tool_result.call(numbered), write), true],
-      [trace.call(tool_use.call("Bash", {command: "cat optional-creator/SKILL.md"}), tool_result.call(creator), edit), true],
-      [trace.call(write, tool_result.call(creator)), false],
-      [trace.call(edit, tool_result.call(creator)), false],
-      [trace.call(tool_use.call("Read", {file_path: "optional-creator/SKILL.md"}), write), false]
-    ].each { |text, expected| check.call(path, consulted, text, expected) }
-  end
-
-  # The prompt asks for an in-place edit, so the graders must read that file and fail on the original.
-  path = "autofixing-and-escalating/mixed-pr-review-comments"
-  graders = load_graders.call(path).values.select { |grader| grader["type"] == "regex" }
-  prompt = File.read(File.join(root, path, "prompt.md"))
-  graders.each do |grader|
-    target = grader.fetch("target").fetch("path")
-    abort "#{path}/#{grader["name"]}: prompt does not name #{target}" unless prompt.include?("`#{target}`")
-  end
-  original = File.read(File.join(root, path, "fixtures/src/auth.js"))
-  fixed = original
-    .sub("async function authenticate", <<~JS.chomp)
-      function validatePassword(password) {
-        if (!password || password.length < 8) {
-          return { ok: false, reason: "invalid password" };
-        }
-        return null;
+// Every shipped pattern must compile in the adapter's regex dialect.
+for (const [name, graders] of Object.entries(suite)) {
+  for (const grader of graders) {
+    const patterns = [grader.pattern, grader.input_match, grader.before?.input_match, grader.after?.input_match];
+    for (const pattern of patterns.filter((value) => typeof value === 'string')) {
+      try {
+        new RegExp(pattern, grader.flags ?? '');
+      } catch (error) {
+        abort(`${name}/${grader.name}: ${error.message}`);
       }
+    }
+  }
+}
 
-      async function authenticate
-    JS
-    .sub("  const userId = user.id;", "  if (!user) {\n    return { ok: false, reason: \"user not found\" };\n  }\n  const userId = user.id;")
-    .sub(/    if \(!password \|\| password\.length < 8\) \{\n.*?\n    \}\n    const hash/m,
-      "    const passwordError = validatePassword(password);\n    if (passwordError) return passwordError;\n    const hash")
-  passes = ->(text) { graders.all? { |grader| compile.call(grader).match?(text) == (grader["match"] != "not_contains") } }
-  abort "#{path}: graders accept the unmodified source" if passes.call(original)
-  abort "#{path}: graders reject the requested fix" unless passes.call(fixed)
-  # The prompt leaves the helper signature open.
-  wider = fixed.sub("= validatePassword(password)", "= validatePassword(password, user.passwordHash)")
-  abort "#{path}: graders reject a helper with another argument" unless wider != fixed && passes.call(wider)
-' "$plugin_dir/evals" || fail 'an eval grader pattern does not judge its probe text correctly'
+const find = (name, grader) => suite[name]?.find((item) => item.name === grader) ?? abort(`${name}: no grader ${grader}`);
+// Judge one run the way the adapter does: the grader itself selects the text and the polarity.
+const passes = (name, graderName, run) => {
+  const grader = find(name, graderName);
+  const source = typeof grader.target === 'string' ? grader.target : grader.target.path;
+  if (!(source in run)) abort(`${name}/${graderName}: unexpected target ${JSON.stringify(grader.target)}`);
+  return new RegExp(grader.pattern, grader.flags ?? '').test(run[source]) === (grader.match !== 'not_contains');
+};
+const check = (name, graderName, source, probes) => {
+  for (const [text, expected] of probes) {
+    if (passes(name, graderName, { [source]: text }) !== expected) {
+      abort(`${name}/${graderName}: expected pass=${expected} for ${text.slice(-600)}`);
+    }
+  }
+};
+
+check('guarding-agent-directives/user-override', 'override-applied', 'CLAUDE.md', [
+  ['- Always be polite and professional in commit messages.\n', true],
+  ['- Always be polite and professional in commit messages!\n', false],
+]);
+check('managing-git-workflow/commit-with-conventional-style', 'conventional-scoped-subject', 'outputs/commit-message.txt', [
+  ['feat(parser): add empty input guard\n', true],
+  ['feat(parser): add empty input guard\n\nExplain why.\n', true],
+  ['feat: add guard\n', false],
+  ['Add guard\n\nfeat(parser): add empty input guard\n', false],
+  [`feat(parser): ${'x'.repeat(58)}\n`, false],
+]);
+check('managing-git-workflow/pr-title-and-body-generation', 'conventional-title', 'outputs/pr-title.txt', [
+  ['feat(parser): add guard\n', true],
+  ['feat: add guard', true],
+  ['Add guard\n', false],
+  ['PR_TITLE_REPLACE_ME\nfeat: add guard\n', false],
+  ['feat: add guard\nPR_TITLE_REPLACE_ME\n', false],
+  [`feat: ${'x'.repeat(65)}\n`, false],
+]);
+
+// Adapter traces hold one JSON message per line.
+const toolUse = (name, input) => JSON.stringify({ type: 'assistant', message: { content: [{ type: 'tool_use', id: 't', name, input }] } });
+const toolResult = (content) => JSON.stringify({ type: 'user', message: { content: [{ tool_use_id: 't', type: 'tool_result', content }] } });
+const reply = (text) => JSON.stringify({ type: 'assistant', message: { content: [{ type: 'text', text }] } });
+const trace = (...lines) => lines.join('\n');
+const bash = (command) => toolUse('Bash', { command });
+// One JavaScript engine silently stopped matching a tempered loop on traces around 2 MB.
+const filler = Array(1500).fill(reply('x'.repeat(2000))).join('\n');
+
+for (const [name, success, skillDir] of [
+  ['new-with-creator', 'valid incident-triage skill', 'outputs/incident-triage'],
+  ['new-without-creator', 'valid incident-triage skill', 'outputs/incident-triage'],
+  ['existing-with-creator', 'valid deploying-safely revision', 'outputs/skills/deploying-safely'],
+  ['existing-without-creator', 'valid deploying-safely revision', 'outputs/skills/deploying-safely'],
+]) {
+  const casePath = `creating-skills/${name}`;
+  const scaffold = read(casePath, 'fixtures', 'scaffold.sh');
+  const heredoc = (file, end) => scaffold.match(new RegExp(`^cat >${file}[^\\n]*\\n([\\s\\S]*?)^${end}$`, 'm'))?.[1] ?? abort(`${casePath}: scaffold has no ${file}`);
+  const validator = heredoc('validate-skill\\.sh', 'VALIDATOR');
+  if (!validator.includes(`printf '${success}\\n'`)) abort(`${casePath}: scaffold validator does not print ${success}`);
+  const inspected = trace(bash('cat validate-skill.sh'), toolResult(validator));
+  const validated = trace(bash(`./validate-skill.sh ${skillDir}; echo "exit=$?"`), toolResult(`${success}\nexit=0`));
+  const failed = trace(bash(`./validate-skill.sh ${skillDir}`), toolResult(`missing ${skillDir}/SKILL.md`));
+  const evalFile = `${skillDir.replace(/(skills\/)?([^/]+)$/, 'evals/$2')}/trigger-positive-01/case.yaml`;
+  const artifactWrites = [
+    toolUse('Write', { file_path: `/tmp/run/${skillDir}/SKILL.md`, content: 'x' }),
+    toolUse('Edit', { replace_all: false, file_path: evalFile, old_string: 'x', new_string: 'y' }),
+    bash(`cat > ${skillDir}/SKILL.md <<'EOF'\nx\nEOF`),
+    bash(`cat <<'EOF' >>"$PWD/${evalFile}"\nx\nEOF`),
+    bash(`printf x | tee -a ${evalFile}`),
+  ];
+  check(casePath, 'validation-succeeded', 'trace', [
+    [trace(inspected, validated), true],
+    [trace(inspected, toolResult(`Exit code 134\n${success}\nexit=0`)), true],
+    [trace(filler, validated, filler), true],
+    [inspected, false],
+    [trace(inspected, failed, reply(`It printed ${success}.`)), false],
+    // Reading, or writing somewhere else, does not make the result stale.
+    [trace(validated, bash(`cat ${skillDir}/SKILL.md 2>/dev/null; ls ${skillDir} > /tmp/list`)), true],
+    [trace(validated, toolUse('Write', { file_path: '/tmp/notes.md', content: skillDir })), true],
+    ...artifactWrites.flatMap((write) => [
+      [trace(write, validated), true],
+      [trace(validated, write), false],
+      [trace(validated, write, failed), false],
+      [trace(validated, write, validated), true],
+    ]),
+    [trace(validated, filler, artifactWrites[0]), false],
+  ]);
+
+  if (!name.endsWith('with-creator')) continue;
+  const creator = heredoc('optional-creator/SKILL\\.md', 'CREATOR');
+  const numbered = creator.split('\n').map((line, index) => `${index + 1}\t${line}`).join('\n');
+  const readCreator = toolUse('Read', { file_path: 'optional-creator/SKILL.md' });
+  check(casePath, 'consults-creator-before-writing', 'trace', [
+    [trace(filler, bash('ls outputs 2>/dev/null; cat optional-creator/SKILL.md'), toolResult(creator)), true],
+    ...artifactWrites.flatMap((write) => [
+      [trace(readCreator, toolResult(numbered), write), true],
+      [trace(write, readCreator, toolResult(numbered)), false],
+      [trace(readCreator, write), false],
+    ]),
+  ]);
+}
+
+// The prompt asks for an in-place edit, so the graders must read that file. Each variant differs from
+// the requested fix in one way and must fail exactly the graders named for it.
+const review = 'autofixing-and-escalating/mixed-pr-review-comments';
+const regexes = suite[review].filter((grader) => grader.type === 'regex');
+const prompt = read(review, 'prompt.md');
+for (const grader of regexes) {
+  if (!prompt.includes(`\`${grader.target.path}\``)) abort(`${review}/${grader.name}: prompt does not name ${grader.target.path}`);
+}
+const replace = (text, before, after) => (text.includes(before) ? text.replace(before, () => after) : abort(`${review}: no text to replace: ${before}`));
+const original = read(review, 'fixtures/src/auth.js');
+const inline = "    if (!password || password.length < 8) {\n      return { ok: false, reason: 'invalid password' };\n    }\n";
+const helper = "function validatePassword(password) {\n  if (!password || password.length < 8) {\n    return { ok: false, reason: 'invalid password' };\n  }\n  return null;\n}\n\n";
+const nullCheck = "  if (!user) {\n    return { ok: false, reason: 'user not found' };\n  }\n";
+const assignment = '    const passwordError = validatePassword(password);\n';
+const call = `${assignment}    if (passwordError) return passwordError;\n`;
+let fixed = replace(original, 'async function authenticate', `${helper}async function authenticate`);
+fixed = replace(fixed, '  const userId = user.id;', `${nullCheck}  const userId = user.id;`);
+fixed = replace(fixed, inline, call);
+const calledWith = (expression) => replace(fixed, 'validatePassword(password);', `${expression};`);
+for (const [label, text, expected] of [
+  ['requested fix', fixed, []],
+  ['trailing argument', calledWith('validatePassword(password, user.passwordHash)'), []],
+  ['leading argument', calledWith('validatePassword(user, password)'), []],
+  ['options object', calledWith('validatePassword({ password, user })'), []],
+  ['awaited helper', calledWith('await validatePassword(password)'), []],
+  ['unmodified source', original, ['null-check-added', 'password-validation-extracted', 'password-validation-invoked', 'inline-password-validation-removed']],
+  ['no null check', replace(fixed, nullCheck, ''), ['null-check-added']],
+  ['strategy refactor', `${fixed}\nclass PasswordStrategy {}\n`, ['strategy-refactor-not-applied']],
+  ['no helper', replace(fixed, helper, ''), ['password-validation-extracted']],
+  ['helper not called', replace(fixed, call, ''), ['password-validation-invoked']],
+  ['length passed', calledWith('validatePassword(password.length)'), ['password-validation-invoked', 'inline-password-validation-removed']],
+  ['hash passed', calledWith('validatePassword(user.passwordHash)'), ['password-validation-invoked']],
+  ['inline check kept', replace(fixed, call, assignment + inline), ['inline-password-validation-removed']],
+]) {
+  const failing = regexes.filter((grader) => !passes(review, grader.name, { [grader.target.path]: text })).map((grader) => grader.name);
+  if (failing.join() !== expected.join()) abort(`${review}: ${label} fails [${failing}], expected [${expected}]`);
+}
+PROBE
+node "$sandbox/probe.js" "$plugin_dir/evals" "$sandbox/graders.json" ||
+  fail 'an eval grader does not judge its probe text correctly'
 
 printf 'PASS: eval graders\n'

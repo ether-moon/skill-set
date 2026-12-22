@@ -48,8 +48,9 @@ graders:
     exists: true
   # The validator prints this line only for finished artifacts, whichever tool wrote them.
   # Reading the script instead of running it shows the line after printf, which does not match.
+  # A later Write, Edit, shell redirect, or tee to the artifacts needs another successful run.
   - type: regex
     name: validation-succeeded
     target: trace
-    pattern: '"type":"tool_result"[^\n]*(?:"|\\n)valid deploying-safely revision'
+    pattern: '"type":"tool_result"[^\n]*(?:"|\\n)valid deploying-safely revision(?![\s\S]*(?:"name":"(?:Write|Edit)"[^\n]*"file_path":"[^"\n]*outputs/(?:skills/|evals/)?deploying-safely|"name":"Bash"[^\n]*(?:>\|?|\btee(?:\s+-\w+)*)\s*(?:\\"|[^\s"\\;&|<>])*outputs/(?:skills/|evals/)?deploying-safely))'
     match: contains

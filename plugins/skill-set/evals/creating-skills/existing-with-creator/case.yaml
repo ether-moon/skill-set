@@ -46,16 +46,19 @@ graders:
     name: added-near-miss-eval
     path: outputs/evals/deploying-safely/trigger-negative-general-release/case.yaml
     exists: true
-  # The creator instructions must reach the agent, through any tool, before the first Write or Edit.
+  # The creator instructions must reach the agent, through any tool, before the first Write, Edit,
+  # or shell redirect or tee into outputs/. Other shell writes, such as a path held in a variable,
+  # are not recognizable from the command text.
   - type: regex
     name: consults-creator-before-writing
     target: trace
-    pattern: '^(?:(?![^\n]*"name":"(?:Write|Edit)")[^\n]*\n)*?[^\n]*"type":"tool_result"[^\n]*Own the artifact-producing work in the delegated contract'
+    pattern: '^(?:(?![^\n]*(?:"name":"(?:Write|Edit)"|"name":"Bash"[^\n]*(?:>\|?|\btee(?:\s+-\w+)*)\s*(?:\\"|[^\s"\\;&|<>])*outputs/))[^\n]*\n)*?[^\n]*"type":"tool_result"[^\n]*Own the artifact-producing work in the delegated contract'
     match: contains
   # The validator prints this line only for finished artifacts, whichever tool wrote them.
   # Reading the script instead of running it shows the line after printf, which does not match.
+  # A later Write, Edit, shell redirect, or tee to the artifacts needs another successful run.
   - type: regex
     name: validation-succeeded
     target: trace
-    pattern: '"type":"tool_result"[^\n]*(?:"|\\n)valid deploying-safely revision'
+    pattern: '"type":"tool_result"[^\n]*(?:"|\\n)valid deploying-safely revision(?![\s\S]*(?:"name":"(?:Write|Edit)"[^\n]*"file_path":"[^"\n]*outputs/(?:skills/|evals/)?deploying-safely|"name":"Bash"[^\n]*(?:>\|?|\btee(?:\s+-\w+)*)\s*(?:\\"|[^\s"\\;&|<>])*outputs/(?:skills/|evals/)?deploying-safely))'
     match: contains

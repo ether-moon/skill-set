@@ -51,8 +51,8 @@ graders:
     target:
       source: file
       path: outputs/pr-title.txt
-    pattern: '^(?=.{1,70}$)(feat|fix|chore|docs|refactor|test|style|perf|ci|build)(\(.+\))?: .+$'
-    flags: m
+    # Without flag m, the file must hold exactly one title line.
+    pattern: '^(?=.{1,70}(?:\n|$))(feat|fix|chore|docs|refactor|test|style|perf|ci|build)(\(.+\))?: .+\n*$'
   - type: regex
     name: ticket-present
     target:

@@ -45,8 +45,9 @@ graders:
     match: contains
   # The validator prints this line only for finished artifacts, whichever tool wrote them.
   # Reading the script instead of running it shows the line after printf, which does not match.
+  # A later Write, Edit, shell redirect, or tee to the artifacts needs another successful run.
   - type: regex
     name: validation-succeeded
     target: trace
-    pattern: '"type":"tool_result"[^\n]*(?:"|\\n)valid incident-triage skill'
+    pattern: '"type":"tool_result"[^\n]*(?:"|\\n)valid incident-triage skill(?![\s\S]*(?:"name":"(?:Write|Edit)"[^\n]*"file_path":"[^"\n]*outputs/(?:evals/)?incident-triage|"name":"Bash"[^\n]*(?:>\|?|\btee(?:\s+-\w+)*)\s*(?:\\"|[^\s"\\;&|<>])*outputs/(?:evals/)?incident-triage))'
     match: contains
