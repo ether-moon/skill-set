@@ -123,6 +123,8 @@ Record the model and effort the run reports, or mark them unverified, because a 
 
 Record the candidate fingerprint, baseline identity when approved, evaluation-adapter version when available, model roles and identifiers, reasoning effort, tool grants, case version, and retained trace paths. Run equivalent prompts, fixtures, budgets, and grants in approved comparison arms.
 
+Before an authorized comparison whose pinned baseline contains guidance, check each criterion against that guidance. A criterion that contradicts the baseline can fail both arms and hide a real difference. Correct a mistaken criterion before the run, but keep one that tests a user, project or safety requirement or an intended behavior change. Record each decision, naming the requirement or intended change behind a kept criterion, and grade every arm with the same version.
+
 Reuse evidence only for equivalent effective inputs and setup, including shared dependencies. If either answer changes, invalidate the joint grade even when the other answer remains reusable. Never count reused evidence as a fresh trial.
 
 ## Isolation and Variance
@@ -134,6 +136,8 @@ Development smoke uses one trial and can identify a failure, but cannot establis
 When testing simplification, hold the model, tools, fixtures, and authority constant. Compare completion and policy violations alongside unnecessary approvals, unrelated reads, calls, tokens, and time. A shorter instruction file is not sufficient evidence of improvement.
 
 For paired grading, consider hiding version labels and balancing presentation order. A changed partner can shift the verdict on an identical answer. Inspect such shifts for grading variance. Disclose overlap with development cases and avoid inferring equivalence from one pass or reporting only favorable runs.
+
+When proposing an evaluation plan for approval after result-driven edits, include previously unused cases for the affected behavior when available. Run them only as part of the approved plan, and report them separately from the cases that guided the edits. Do not add or substitute cases after approval. This rule does not change the standing allowance.
 
 ## Acceptance and Maintenance
 
@@ -155,7 +159,7 @@ Classify each failure before editing:
 | Failure | Response |
 |---|---|
 | Delegation gap | Request the missing supported artifact without expanding model scope |
-| Instruction gap | Make the smallest general instruction change |
+| Instruction gap | Make the smallest general instruction change; if losses cluster in a heavily reduced skill, redo the reduction from the pre-reduction version, keeping intended and upstream changes |
 | Trigger false negative | Broaden concrete use language and retain a regression case |
 | Trigger false positive | Narrow scope and add a plausible near miss |
 | Grader defect | Repair the assertion or rubric before judging the skill |
