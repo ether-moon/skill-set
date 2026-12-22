@@ -5,6 +5,25 @@ All notable changes to plugins in the skill-set marketplace will be documented i
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.21.0] - 2026-12-22
+
+### Added
+
+- feat: guide context reduction and evaluate skills on agent default models (#65)
+- feat: add sending-slack-messages skill (#62)
+
+### Improved
+
+- docs: guard context reduction against hidden rule loss (#69)
+- test: run PR runner cases in parallel with fewer processes (#68)
+- refactor: remove two writing skills and refocus re-explain-clearly (#67)
+- refactor: remove redundant checklists and step-by-step guides from skills (#64)
+- docs: align authoring guidance and publish inputs with current skill behavior (#63)
+
+### Fixed
+
+- fix: repair eval graders that never load or cannot match (#66)
+
 ## [1.20.5] - 2026-12-18
 
 ### Fixed
