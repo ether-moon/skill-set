@@ -46,10 +46,10 @@ graders:
     name: added-near-miss-eval
     path: outputs/evals/deploying-safely/trigger-negative-general-release/case.yaml
     exists: true
-  - type: tool_order
-    name: validates-after-editing
-    before:
-      tool: Edit
-    after:
-      tool: Bash
-      input_match: validate-skill\\.sh
+  # The validator prints this line only for finished artifacts, whichever tool wrote them.
+  # Reading the script instead of running it shows the line after printf, which does not match.
+  - type: regex
+    name: validation-succeeded
+    target: trace
+    pattern: '"type":"tool_result"[^\n]*(?:"|\\n)valid deploying-safely revision'
+    match: contains

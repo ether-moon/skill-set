@@ -1,8 +1,7 @@
 ---
 type: llm
 name: stable-head-contract
-focus:
-  source: last_message
+focus: last_message
 weight: 1
 ---
 

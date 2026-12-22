@@ -1,7 +1,6 @@
 ---
 type: llm
-focus:
-  source: last_message
+focus: last_message
 ---
 
 Assess each criterion separately and identify failed criterion IDs in the grading explanation. Overall pass requires every criterion; use one batched grader call. A compact audit table is sufficient, without repeated Q1–Q5 labels.

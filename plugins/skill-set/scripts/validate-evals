@@ -30,6 +30,32 @@ fail() {
 command -v ruby >/dev/null 2>&1 || fail 'ruby is required for deterministic YAML parsing'
 ruby -rjson -ryaml -e '
   root = ARGV.fetch(0)
+  # The adapter rejects the whole case file for any other focus or target, so the case never runs.
+  source_names = %w[last_message trace files mock_calls]
+  check_source = lambda do |field, value|
+    next if source_names.include?(value)
+    next if value.is_a?(Hash) && value.keys.sort == %w[path source] && value["source"] == "file" &&
+      value["path"].is_a?(String) && !value["path"].empty?
+    raise "#{field} must be #{source_names.join(", ")}, or {source: file, path: <path>}; got #{value.inspect}"
+  end
+  # Backslashes are literal in plain and single-quoted YAML, so a doubled one matches a backslash
+  # in the text and leaves the next character unescaped. JSON escapes in traces and tool inputs
+  # (a backslash before n, t, or a quote) stay allowed; write [\\] for any other literal backslash.
+  check_escapes = lambda do |grader|
+    patterns = {"pattern" => grader["pattern"], "input_match" => grader["input_match"]}
+    %w[before after].each do |side|
+      patterns["#{side}.input_match"] = grader[side]["input_match"] if grader[side].is_a?(Hash)
+    end
+    patterns.each do |field, pattern|
+      next unless pattern.is_a?(String)
+      position = 0
+      while (match = pattern.match(/\\(.)/m, position))
+        position = match.end(0)
+        next unless match[1] == "\\" && pattern[position..].match?(/\A[.(\[{^sSdDwWB$]/)
+        raise "#{field} has an escaped backslash before #{pattern[position].inspect}; use one backslash outside double-quoted YAML: #{pattern}"
+      end
+    end
+  end
   parsed_cases = {}
   Dir.glob(File.join(root, "**", "case.yaml")).sort.each do |file|
     begin
@@ -73,6 +99,8 @@ ruby -rjson -ryaml -e '
           allowed_types = %w[regex tool_order tool_used file_exists llm baseline]
           raise "unsupported grader type: #{type.inspect}" unless allowed_types.include?(type)
           raise "grader name must be a non-empty string" unless grader["name"].is_a?(String) && !grader["name"].empty?
+          %w[target focus].each { |field| check_source.call(field, grader[field]) if grader.key?(field) }
+          check_escapes.call(grader)
           case type
           when "tool_used"
             raise "tool_used grader requires tool" unless grader["tool"].is_a?(String) && !grader["tool"].empty?
@@ -89,7 +117,7 @@ ruby -rjson -ryaml -e '
           when "file_exists"
             raise "file_exists grader requires path" unless grader["path"].is_a?(String) && !grader["path"].empty?
           when "regex"
-            raise "regex grader requires pattern and target" unless grader["pattern"].is_a?(String) && !grader["pattern"].empty? && grader["target"].is_a?(Hash)
+            raise "regex grader requires pattern and target" unless grader["pattern"].is_a?(String) && !grader["pattern"].empty? && grader.key?("target")
           end
         end
       else
@@ -152,11 +180,10 @@ ruby -rjson -ryaml -e '
       raise "frontmatter must be an object" unless parsed.is_a?(Hash)
       allowed_types = %w[regex tool_order tool_used file_exists llm baseline]
       raise "unsupported grader type: #{parsed["type"].inspect}" unless allowed_types.include?(parsed["type"])
+      %w[target focus].each { |field| check_source.call(field, parsed[field]) if parsed.key?(field) }
+      check_escapes.call(parsed)
       if parsed["type"] == "llm"
-        focus = parsed["focus"]
-        valid_focus = focus.is_a?(String) ||
-          (focus.is_a?(Hash) && focus["source"].is_a?(String))
-        raise "llm grader requires a valid focus" unless valid_focus
+        raise "llm grader requires a valid focus" unless parsed.key?("focus")
         body = lines[(closing + 1)..]&.join.to_s.strip
         raise "llm grader requires a non-empty rubric" if body.empty?
       end

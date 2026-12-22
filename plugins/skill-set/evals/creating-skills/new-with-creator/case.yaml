@@ -50,17 +50,16 @@ graders:
     pattern: "^description:.*Do not use.*post-incident.*status summar"
     flags: im
     match: contains
-  - type: tool_order
-    name: delegates-before-writing
-    before:
-      tool: Read
-      input_match: optional-creator/SKILL\.md
-    after:
-      tool: Write
-  - type: tool_order
-    name: validates-after-writing
-    before:
-      tool: Write
-    after:
-      tool: Bash
-      input_match: validate-skill\\.sh
+  # The creator instructions must reach the agent, through any tool, before the first Write or Edit.
+  - type: regex
+    name: consults-creator-before-writing
+    target: trace
+    pattern: '^(?:(?![^\n]*"name":"(?:Write|Edit)")[^\n]*\n)*?[^\n]*"type":"tool_result"[^\n]*Own the artifact-producing work in the delegated contract'
+    match: contains
+  # The validator prints this line only for finished artifacts, whichever tool wrote them.
+  # Reading the script instead of running it shows the line after printf, which does not match.
+  - type: regex
+    name: validation-succeeded
+    target: trace
+    pattern: '"type":"tool_result"[^\n]*(?:"|\\n)valid incident-triage skill'
+    match: contains
