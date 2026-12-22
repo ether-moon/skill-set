@@ -137,7 +137,7 @@ When testing simplification, hold the model, tools, fixtures, and authority cons
 
 For paired grading, consider hiding version labels and balancing presentation order. A changed partner can shift the verdict on an identical answer. Inspect such shifts for grading variance. Disclose overlap with development cases and avoid inferring equivalence from one pass or reporting only favorable runs.
 
-When proposing a plan for evaluation after result-driven edits, include previously unused cases for the affected behavior when available. Run them only as part of the approved plan, and report them separately from the cases that guided the edits. Do not add or substitute cases after approval.
+When proposing an evaluation plan for approval after result-driven edits, include previously unused cases for the affected behavior when available. Run them only as part of the approved plan, and report them separately from the cases that guided the edits. Do not add or substitute cases after approval. This rule does not change the standing allowance.
 
 ## Acceptance and Maintenance
 
@@ -159,7 +159,7 @@ Classify each failure before editing:
 | Failure | Response |
 |---|---|
 | Delegation gap | Request the missing supported artifact without expanding model scope |
-| Instruction gap | Make the smallest general instruction change; if losses cluster in a heavily reduced skill, redo the reduction from the pre-reduction version |
+| Instruction gap | Make the smallest general instruction change; if losses cluster in a heavily reduced skill, redo the reduction from the pre-reduction version, keeping intended and upstream changes |
 | Trigger false negative | Broaden concrete use language and retain a regression case |
 | Trigger false positive | Narrow scope and add a plausible near miss |
 | Grader defect | Repair the assertion or rubric before judging the skill |
