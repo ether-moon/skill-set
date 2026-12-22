@@ -277,6 +277,24 @@ jq -e '.status == "passed" and .plan_match == true and .actual_calls.judge_calls
   "$test_root/overlap-none/acceptance-summary.json" >/dev/null || \
   fail 'an independently judged run must match its plan'
 
+# A graded trial that names no model is unverified, even when another trial names an independent one.
+if FAKE_CLAUDE_UNNAMED_TRIAL=with-1 run_judged claude-opus-5-6 "$test_root/unnamed-only" sonnet; then
+  fail 'run-evals accepted a graded trial that names no model'
+fi
+if PATH="$test_root/bin:$PATH" FAKE_CLAUDE_ROOT_LOG="$root_log" FAKE_CLAUDE_JUDGED=true \
+  FAKE_CLAUDE_UNNAMED_TRIAL=without-1 \
+  "$runner" --stage focused-comparison --case creating-skills-context-reduction --baseline no-plugin \
+    --reason 'Hide one unnamed trial behind a named one.' --max-calls 8 --max-total-tokens 200000 \
+    --output-dir "$test_root/unnamed-mixed" --judge-model sonnet >/dev/null 2>&1; then
+  fail 'run-evals let a named trial hide an unnamed one'
+fi
+for unnamed in only mixed; do
+  jq -e '.error == "judge-independence-unverified" and (.traces | length) == 1' \
+    "$test_root/unnamed-$unnamed/judge-unverified.json" >/dev/null || fail "run-evals missed an unnamed trial: $unnamed"
+  [[ ! -e $test_root/unnamed-$unnamed/acceptance-summary.json ]] || \
+    fail "run-evals summarized an unverified trial: $unnamed"
+done
+
 # Two judged runs at three votes each make six judge calls.
 jq '.cases[0].graders += [{name: "decision", type: "llm", weight: 1, config: {}}]' \
   "$test_root/focused-results/candidate.json" >"$test_root/judged-candidate.json"

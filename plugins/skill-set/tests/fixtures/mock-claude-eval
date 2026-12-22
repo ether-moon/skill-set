@@ -66,7 +66,9 @@ make_trace() {
       printf 'mutated\n' | tee -a "$sandbox/worktree/fixture.txt" >/dev/null
     fi
   fi
-  jq -nc --arg label "$label" --arg model "${FAKE_CLAUDE_MODEL:-claude-opus-5-6}" '{type:"assistant", message:{model:$model, content:[
+  local model=${FAKE_CLAUDE_MODEL:-claude-opus-5-6}
+  if [[ $label == "${FAKE_CLAUDE_UNNAMED_TRIAL:-}" ]]; then model=; fi
+  jq -nc --arg label "$label" --arg model "$model" '{type:"assistant", message:{model:(if $model == "" then null else $model end), content:[
     {type:"tool_use", id:("toolu-" + $label), name:"Skill", input:{skill:"sample-skill"}}
   ]}}' >"$sandbox/out/trace.jsonl"
   jq -nc '{type:"result", num_turns:1, total_cost_usd:0.01,

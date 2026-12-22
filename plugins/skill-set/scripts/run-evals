@@ -440,14 +440,17 @@ fi
 
 # The adapter reports only the requested model, so read what actually ran from the retained traces.
 # Subagent messages are skipped because they may legitimately use another model.
+trace_models() {
+  jq -r 'select(.type == "assistant" and .parent_tool_use_id == null) | .message.model // empty
+    | select(. != "<synthetic>")' "$1"
+}
 observed_models() {
   local result_file=$1
   local json_arm=$2
   local trace
   while IFS= read -r trace; do
     [[ -n $trace && -f $output_dir/$trace ]] || continue
-    jq -r 'select(.type == "assistant" and .parent_tool_use_id == null) | .message.model // empty
-      | select(. != "<synthetic>")' "$output_dir/$trace"
+    trace_models "$output_dir/$trace"
   done < <(jq -r --arg arm "$json_arm" '.cases[].arms[$arm][]?.tracePath // empty' "$result_file") |
     sort -u | jq -R . | jq -sc .
 }
@@ -459,6 +462,26 @@ fi
 if [[ $needs_deletion_baseline == true ]]; then
   resolved_models=$(jq -c --argjson models "$(observed_models "$output_dir/baseline.json" with)" \
     '. + {"deletion-baseline": $models}' <<<"$resolved_models")
+fi
+# Check each trial, because pooling models by arm would hide a trial that names none.
+unidentified_trials() {
+  local trace
+  while IFS= read -r trace; do
+    [[ -f $output_dir/$trace && -n $(trace_models "$output_dir/$trace") ]] || printf '%s\n' "$trace"
+  done < <(jq -r '.cases[].arms[][] | .tracePath // "missing trace path"' "$@") | jq -R . | jq -sc .
+}
+if ((judge_calls > 0)); then
+  judged_results=("$output_dir/candidate.json")
+  if [[ $needs_deletion_baseline == true ]]; then judged_results+=("$output_dir/baseline.json"); fi
+  unidentified=$(unidentified_trials "${judged_results[@]}")
+  if [[ $unidentified != '[]' ]]; then
+    jq -n --arg judge_model "$judge_model" --argjson traces "$unidentified" \
+      '{error: "judge-independence-unverified", judge_model: $judge_model, traces: $traces, acceptance: "discard"}' \
+      >"$output_dir/judge-unverified.json"
+    jq . "$output_dir/judge-unverified.json" >&2
+    printf 'A graded trial does not name the model that ran, so judge independence cannot be verified.\n' >&2
+    exit 1
+  fi
 fi
 # A judge may be named by alias ("sonnet") or full identifier ("claude-sonnet-5-6").
 judge_overlap=$(jq -c --arg judge "$normalized_judge" '
