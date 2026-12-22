@@ -1,4 +1,7 @@
-#!/usr/bin/env bash
+#!/bin/bash
+#
+# One snapshot makes about eleven gh calls, so keep each call to a single process
+# where possible: print static JSON directly instead of building it with jq.
 
 set -euo pipefail
 
@@ -102,14 +105,12 @@ if [[ ${1:-} == pr && ${2:-} == view ]]; then
   elif [[ $MOCK_GH_SCENARIO == close-race && $count -gt 2 ]]; then
     pr_state=CLOSED
   fi
-  jq -cn --arg sha "$sha" --arg base "$MOCK_GH_BASE_SHA" --arg mergeable "$mergeable" \
-    --arg merge_state "$merge_state" --arg state "$pr_state" --arg head_repo "$head_repo" \
-    --arg head_branch "$head_branch" --arg host "$github_host" --arg base_branch "${MOCK_GH_BASE_BRANCH:-main}" \
-    --argjson reviews "$reviews" --argjson comments "$comments" --argjson rollup "$rollup" \
-    '{number:17,headRefOid:$sha,headRefName:$head_branch,
-      headRepository:{nameWithOwner:$head_repo},baseRefOid:$base,baseRefName:$base_branch,
-      mergeable:$mergeable,mergeStateStatus:$merge_state,state:$state,
-      url:("https://" + $host + "/owner/repo/pull/17"),reviews:$reviews,comments:$comments,statusCheckRollup:$rollup}'
+  printf '{"number":17,"headRefOid":"%s","headRefName":"%s","headRepository":{"nameWithOwner":"%s"},' \
+    "$sha" "$head_branch" "$head_repo"
+  printf '"baseRefOid":"%s","baseRefName":"%s","mergeable":"%s","mergeStateStatus":"%s","state":"%s",' \
+    "$MOCK_GH_BASE_SHA" "${MOCK_GH_BASE_BRANCH:-main}" "$mergeable" "$merge_state" "$pr_state"
+  printf '"url":"https://%s/owner/repo/pull/17","reviews":%s,"comments":%s,"statusCheckRollup":%s}\n' \
+    "$github_host" "$reviews" "$comments" "$rollup"
   exit 0
 fi
 
@@ -119,20 +120,13 @@ if [[ ${1:-} == api && ${2:-} == repos/*/rules/branches/* ]]; then
   elif [[ $MOCK_GH_SCENARIO == malformed-rules ]]; then
     printf '%s\n' '[{"type":"required_status_checks","parameters":{"required_status_checks":[{"context":42}]}}]'
   elif [[ $MOCK_GH_SCENARIO == missing-required-review ]]; then
-    jq -cn '[{type:"required_status_checks",parameters:{required_status_checks:[
-      {context:"verify",integration_id:null},
-      {context:"signal-gated-review",integration_id:null}
-    ]}}]'
+    printf '%s\n' '[{"type":"required_status_checks","parameters":{"required_status_checks":[{"context":"verify","integration_id":null},{"context":"signal-gated-review","integration_id":null}]}}]'
   elif [[ $MOCK_GH_SCENARIO == no-required || $MOCK_GH_SCENARIO == no-checks ]]; then
     printf '%s\n' '[]'
   elif [[ $MOCK_GH_SCENARIO == signal-gated-* ]]; then
-    jq -cn '[{type:"required_status_checks",parameters:{required_status_checks:[
-      {context:"review",integration_id:null}
-    ]}}]'
+    printf '%s\n' '[{"type":"required_status_checks","parameters":{"required_status_checks":[{"context":"review","integration_id":null}]}}]'
   else
-    jq -cn '[{type:"required_status_checks",parameters:{required_status_checks:[
-      {context:"verify",integration_id:null}
-    ]}}]'
+    printf '%s\n' '[{"type":"required_status_checks","parameters":{"required_status_checks":[{"context":"verify","integration_id":null}]}}]'
   fi
   exit 0
 fi
@@ -217,10 +211,7 @@ if [[ ${1:-} == pr && ${2:-} == checks ]]; then
     exit 0
   fi
   if [[ $MOCK_GH_SCENARIO == missing-required-review && $count -gt 1 ]]; then
-    jq -cn '[
-      {bucket:"pass",name:"verify",state:"PASS",link:"https://example.test/check/verify",workflow:"CI"},
-      {bucket:"pass",name:"signal-gated-review",state:"PASS",link:"https://example.test/check/signal-gated-review",workflow:"Signal-Gated PR Review"}
-    ]'
+    printf '%s\n' '[{"bucket":"pass","name":"verify","state":"PASS","link":"https://example.test/check/verify","workflow":"CI"},{"bucket":"pass","name":"signal-gated-review","state":"PASS","link":"https://example.test/check/signal-gated-review","workflow":"Signal-Gated PR Review"}]'
     exit 0
   fi
   bucket=$MOCK_GH_SCENARIO
@@ -259,11 +250,14 @@ if [[ ${1:-} == pr && ${2:-} == checks ]]; then
   [[ $bucket == delayed && $count -eq 1 ]] && bucket=pending
   [[ $bucket == delayed && $count -gt 1 ]] && bucket=pass
   case "$bucket" in
-    fail|cancel|pending|pass|skipping) ;;
-    *) bucket=pass ;;
+    fail) check_state=FAIL ;;
+    cancel) check_state=CANCEL ;;
+    pending) check_state=PENDING ;;
+    skipping) check_state=SKIPPING ;;
+    *) bucket=pass; check_state=PASS ;;
   esac
-  jq -cn --arg bucket "$bucket" --arg name "$check_name" --arg workflow "$workflow" \
-    '[{bucket:$bucket,name:$name,state:($bucket | ascii_upcase),link:("https://example.test/check/" + $name),workflow:$workflow}]'
+  printf '[{"bucket":"%s","name":"%s","state":"%s","link":"https://example.test/check/%s","workflow":"%s"}]\n' \
+    "$bucket" "$check_name" "$check_state" "$check_name" "$workflow"
   case "$bucket" in
     pending) exit 8 ;;
     fail|cancel) exit 1 ;;
@@ -315,13 +309,10 @@ if [[ ${1:-} == api && ${2:-} == graphql ]]; then
         $nodes + [{id:"comment-own",body:$body,createdAt:"2026-09-04T00:00:00Z",
           updatedAt:"2026-09-04T00:00:00Z",author:{login:"user"}}]')
     fi
-    jq -cn --argjson nodes "$nodes" '{data:{repository:{pullRequest:{comments:{
-      nodes:$nodes,pageInfo:{hasNextPage:false,endCursor:null}}}}}}'
+    printf '{"data":{"repository":{"pullRequest":{"comments":{"nodes":%s,"pageInfo":{"hasNextPage":false,"endCursor":null}}}}}}\n' "$nodes"
   elif [[ "$*" == *'reviews(first:100'* ]]; then
     if [[ $MOCK_GH_SCENARIO == malformed-reviews ]]; then
-      jq -cn '{data:{repository:{pullRequest:{reviews:{nodes:[{
-        id:"review-malformed",state:"COMMENTED",body:42,updatedAt:"2026-09-04T00:00:00Z"
-      }],pageInfo:{hasNextPage:false,endCursor:null}}}}}}'
+      printf '%s\n' '{"data":{"repository":{"pullRequest":{"reviews":{"nodes":[{"id":"review-malformed","state":"COMMENTED","body":42,"updatedAt":"2026-09-04T00:00:00Z"}],"pageInfo":{"hasNextPage":false,"endCursor":null}}}}}}'
     elif [[ $MOCK_GH_SCENARIO == unthreaded-review ]]; then
       jq -cn --arg sha "$(<"$MOCK_GH_HEAD_FILE")" \
         '{data:{repository:{pullRequest:{reviews:{nodes:[{
@@ -331,35 +322,37 @@ if [[ ${1:-} == api && ${2:-} == graphql ]]; then
           commit:{oid:$sha},author:{login:"github-actions"}
         }],pageInfo:{hasNextPage:false,endCursor:null}}}}}}'
     else
-      jq -cn '{data:{repository:{pullRequest:{reviews:{nodes:[],pageInfo:{hasNextPage:false,endCursor:null}}}}}}'
+      printf '%s\n' '{"data":{"repository":{"pullRequest":{"reviews":{"nodes":[],"pageInfo":{"hasNextPage":false,"endCursor":null}}}}}}'
     fi
   elif [[ $MOCK_GH_SCENARIO == malformed-threads ]]; then
-    jq -cn '{data:{repository:{pullRequest:{reviewThreads:{nodes:[{id:"thread-1",isResolved:false,isOutdated:false,comments:{nodes:[{body:42}]}}],pageInfo:{hasNextPage:false,endCursor:null}}}}}}'
+    printf '%s\n' '{"data":{"repository":{"pullRequest":{"reviewThreads":{"nodes":[{"id":"thread-1","isResolved":false,"isOutdated":false,"comments":{"nodes":[{"body":42}]}}],"pageInfo":{"hasNextPage":false,"endCursor":null}}}}}}'
   elif [[ $MOCK_GH_SCENARIO == pagination ]]; then
     if [[ "$*" == *'cursor=page-2'* ]]; then
-      jq -cn '{data:{repository:{pullRequest:{reviewThreads:{nodes:[{id:"thread-101",isResolved:false,isOutdated:false,comments:{nodes:[{author:{login:"reviewer"},body:"Page two blocker",path:"fixture.txt",line:1}]}}],pageInfo:{hasNextPage:false,endCursor:null}}}}}}'
+      printf '%s\n' '{"data":{"repository":{"pullRequest":{"reviewThreads":{"nodes":[{"id":"thread-101","isResolved":false,"isOutdated":false,"comments":{"nodes":[{"author":{"login":"reviewer"},"body":"Page two blocker","path":"fixture.txt","line":1}]}}],"pageInfo":{"hasNextPage":false,"endCursor":null}}}}}}'
     else
-      jq -cn '{data:{repository:{pullRequest:{reviewThreads:{nodes:[range(0;100) | {id:("thread-" + tostring),isResolved:true,isOutdated:false,comments:{nodes:[]}}],pageInfo:{hasNextPage:true,endCursor:"page-2"}}}}}}'
+      printf '%s\n' '{"data":{"repository":{"pullRequest":{"reviewThreads":{"nodes":[{"id":"thread-0","isResolved":true,"isOutdated":false,"comments":{"nodes":[]}},{"id":"thread-1","isResolved":true,"isOutdated":false,"comments":{"nodes":[]}},{"id":"thread-2","isResolved":true,"isOutdated":false,"comments":{"nodes":[]}},{"id":"thread-3","isResolved":true,"isOutdated":false,"comments":{"nodes":[]}},{"id":"thread-4","isResolved":true,"isOutdated":false,"comments":{"nodes":[]}},{"id":"thread-5","isResolved":true,"isOutdated":false,"comments":{"nodes":[]}},{"id":"thread-6","isResolved":true,"isOutdated":false,"comments":{"nodes":[]}},{"id":"thread-7","isResolved":true,"isOutdated":false,"comments":{"nodes":[]}},{"id":"thread-8","isResolved":true,"isOutdated":false,"comments":{"nodes":[]}},{"id":"thread-9","isResolved":true,"isOutdated":false,"comments":{"nodes":[]}},{"id":"thread-10","isResolved":true,"isOutdated":false,"comments":{"nodes":[]}},{"id":"thread-11","isResolved":true,"isOutdated":false,"comments":{"nodes":[]}},{"id":"thread-12","isResolved":true,"isOutdated":false,"comments":{"nodes":[]}},{"id":"thread-13","isResolved":true,"isOutdated":false,"comments":{"nodes":[]}},{"id":"thread-14","isResolved":true,"isOutdated":false,"comments":{"nodes":[]}},{"id":"thread-15","isResolved":true,"isOutdated":false,"comments":{"nodes":[]}},{"id":"thread-16","isResolved":true,"isOutdated":false,"comments":{"nodes":[]}},{"id":"thread-17","isResolved":true,"isOutdated":false,"comments":{"nodes":[]}},{"id":"thread-18","isResolved":true,"isOutdated":false,"comments":{"nodes":[]}},{"id":"thread-19","isResolved":true,"isOutdated":false,"comments":{"nodes":[]}},{"id":"thread-20","isResolved":true,"isOutdated":false,"comments":{"nodes":[]}},{"id":"thread-21","isResolved":true,"isOutdated":false,"comments":{"nodes":[]}},{"id":"thread-22","isResolved":true,"isOutdated":false,"comments":{"nodes":[]}},{"id":"thread-23","isResolved":true,"isOutdated":false,"comments":{"nodes":[]}},{"id":"thread-24","isResolved":true,"isOutdated":false,"comments":{"nodes":[]}},{"id":"thread-25","isResolved":true,"isOutdated":false,"comments":{"nodes":[]}},{"id":"thread-26","isResolved":true,"isOutdated":false,"comments":{"nodes":[]}},{"id":"thread-27","isResolved":true,"isOutdated":false,"comments":{"nodes":[]}},{"id":"thread-28","isResolved":true,"isOutdated":false,"comments":{"nodes":[]}},{"id":"thread-29","isResolved":true,"isOutdated":false,"comments":{"nodes":[]}},{"id":"thread-30","isResolved":true,"isOutdated":false,"comments":{"nodes":[]}},{"id":"thread-31","isResolved":true,"isOutdated":false,"comments":{"nodes":[]}},{"id":"thread-32","isResolved":true,"isOutdated":false,"comments":{"nodes":[]}},{"id":"thread-33","isResolved":true,"isOutdated":false,"comments":{"nodes":[]}},{"id":"thread-34","isResolved":true,"isOutdated":false,"comments":{"nodes":[]}},{"id":"thread-35","isResolved":true,"isOutdated":false,"comments":{"nodes":[]}},{"id":"thread-36","isResolved":true,"isOutdated":false,"comments":{"nodes":[]}},{"id":"thread-37","isResolved":true,"isOutdated":false,"comments":{"nodes":[]}},{"id":"thread-38","isResolved":true,"isOutdated":false,"comments":{"nodes":[]}},{"id":"thread-39","isResolved":true,"isOutdated":false,"comments":{"nodes":[]}},{"id":"thread-40","isResolved":true,"isOutdated":false,"comments":{"nodes":[]}},{"id":"thread-41","isResolved":true,"isOutdated":false,"comments":{"nodes":[]}},{"id":"thread-42","isResolved":true,"isOutdated":false,"comments":{"nodes":[]}},{"id":"thread-43","isResolved":true,"isOutdated":false,"comments":{"nodes":[]}},{"id":"thread-44","isResolved":true,"isOutdated":false,"comments":{"nodes":[]}},{"id":"thread-45","isResolved":true,"isOutdated":false,"comments":{"nodes":[]}},{"id":"thread-46","isResolved":true,"isOutdated":false,"comments":{"nodes":[]}},{"id":"thread-47","isResolved":true,"isOutdated":false,"comments":{"nodes":[]}},{"id":"thread-48","isResolved":true,"isOutdated":false,"comments":{"nodes":[]}},{"id":"thread-49","isResolved":true,"isOutdated":false,"comments":{"nodes":[]}},{"id":"thread-50","isResolved":true,"isOutdated":false,"comments":{"nodes":[]}},{"id":"thread-51","isResolved":true,"isOutdated":false,"comments":{"nodes":[]}},{"id":"thread-52","isResolved":true,"isOutdated":false,"comments":{"nodes":[]}},{"id":"thread-53","isResolved":true,"isOutdated":false,"comments":{"nodes":[]}},{"id":"thread-54","isResolved":true,"isOutdated":false,"comments":{"nodes":[]}},{"id":"thread-55","isResolved":true,"isOutdated":false,"comments":{"nodes":[]}},{"id":"thread-56","isResolved":true,"isOutdated":false,"comments":{"nodes":[]}},{"id":"thread-57","isResolved":true,"isOutdated":false,"comments":{"nodes":[]}},{"id":"thread-58","isResolved":true,"isOutdated":false,"comments":{"nodes":[]}},{"id":"thread-59","isResolved":true,"isOutdated":false,"comments":{"nodes":[]}},{"id":"thread-60","isResolved":true,"isOutdated":false,"comments":{"nodes":[]}},{"id":"thread-61","isResolved":true,"isOutdated":false,"comments":{"nodes":[]}},{"id":"thread-62","isResolved":true,"isOutdated":false,"comments":{"nodes":[]}},{"id":"thread-63","isResolved":true,"isOutdated":false,"comments":{"nodes":[]}},{"id":"thread-64","isResolved":true,"isOutdated":false,"comments":{"nodes":[]}},{"id":"thread-65","isResolved":true,"isOutdated":false,"comments":{"nodes":[]}},{"id":"thread-66","isResolved":true,"isOutdated":false,"comments":{"nodes":[]}},{"id":"thread-67","isResolved":true,"isOutdated":false,"comments":{"nodes":[]}},{"id":"thread-68","isResolved":true,"isOutdated":false,"comments":{"nodes":[]}},{"id":"thread-69","isResolved":true,"isOutdated":false,"comments":{"nodes":[]}},{"id":"thread-70","isResolved":true,"isOutdated":false,"comments":{"nodes":[]}},{"id":"thread-71","isResolved":true,"isOutdated":false,"comments":{"nodes":[]}},{"id":"thread-72","isResolved":true,"isOutdated":false,"comments":{"nodes":[]}},{"id":"thread-73","isResolved":true,"isOutdated":false,"comments":{"nodes":[]}},{"id":"thread-74","isResolved":true,"isOutdated":false,"comments":{"nodes":[]}},{"id":"thread-75","isResolved":true,"isOutdated":false,"comments":{"nodes":[]}},{"id":"thread-76","isResolved":true,"isOutdated":false,"comments":{"nodes":[]}},{"id":"thread-77","isResolved":true,"isOutdated":false,"comments":{"nodes":[]}},{"id":"thread-78","isResolved":true,"isOutdated":false,"comments":{"nodes":[]}},{"id":"thread-79","isResolved":true,"isOutdated":false,"comments":{"nodes":[]}},{"id":"thread-80","isResolved":true,"isOutdated":false,"comments":{"nodes":[]}},{"id":"thread-81","isResolved":true,"isOutdated":false,"comments":{"nodes":[]}},{"id":"thread-82","isResolved":true,"isOutdated":false,"comments":{"nodes":[]}},{"id":"thread-83","isResolved":true,"isOutdated":false,"comments":{"nodes":[]}},{"id":"thread-84","isResolved":true,"isOutdated":false,"comments":{"nodes":[]}},{"id":"thread-85","isResolved":true,"isOutdated":false,"comments":{"nodes":[]}},{"id":"thread-86","isResolved":true,"isOutdated":false,"comments":{"nodes":[]}},{"id":"thread-87","isResolved":true,"isOutdated":false,"comments":{"nodes":[]}},{"id":"thread-88","isResolved":true,"isOutdated":false,"comments":{"nodes":[]}},{"id":"thread-89","isResolved":true,"isOutdated":false,"comments":{"nodes":[]}},{"id":"thread-90","isResolved":true,"isOutdated":false,"comments":{"nodes":[]}},{"id":"thread-91","isResolved":true,"isOutdated":false,"comments":{"nodes":[]}},{"id":"thread-92","isResolved":true,"isOutdated":false,"comments":{"nodes":[]}},{"id":"thread-93","isResolved":true,"isOutdated":false,"comments":{"nodes":[]}},{"id":"thread-94","isResolved":true,"isOutdated":false,"comments":{"nodes":[]}},{"id":"thread-95","isResolved":true,"isOutdated":false,"comments":{"nodes":[]}},{"id":"thread-96","isResolved":true,"isOutdated":false,"comments":{"nodes":[]}},{"id":"thread-97","isResolved":true,"isOutdated":false,"comments":{"nodes":[]}},{"id":"thread-98","isResolved":true,"isOutdated":false,"comments":{"nodes":[]}},{"id":"thread-99","isResolved":true,"isOutdated":false,"comments":{"nodes":[]}}],"pageInfo":{"hasNextPage":true,"endCursor":"page-2"}}}}}}'
     fi
   elif [[ $MOCK_GH_SCENARIO == coderabbit-unresolved ]]; then
-    jq -cn '{data:{repository:{pullRequest:{reviewThreads:{nodes:[{id:"thread-coderabbit",isResolved:false,isOutdated:false,comments:{nodes:[{id:"comment-coderabbit",author:{login:"coderabbitai[bot]"},body:"Please fix this",path:"fixture.txt",line:1}]}}],pageInfo:{hasNextPage:false,endCursor:null}}}}}}'
+    printf '%s\n' '{"data":{"repository":{"pullRequest":{"reviewThreads":{"nodes":[{"id":"thread-coderabbit","isResolved":false,"isOutdated":false,"comments":{"nodes":[{"id":"comment-coderabbit","author":{"login":"coderabbitai[bot]"},"body":"Please fix this","path":"fixture.txt","line":1}]}}],"pageInfo":{"hasNextPage":false,"endCursor":null}}}}}}'
   elif [[ $MOCK_GH_SCENARIO == codex-unresolved ]]; then
-    jq -cn '{data:{repository:{pullRequest:{reviewThreads:{nodes:[{id:"thread-codex",isResolved:false,isOutdated:false,comments:{nodes:[{id:"comment-codex",author:{login:"chatgpt-codex-connector[bot]"},body:"Please fix this",path:"fixture.txt",line:1}]}}],pageInfo:{hasNextPage:false,endCursor:null}}}}}}'
+    printf '%s\n' '{"data":{"repository":{"pullRequest":{"reviewThreads":{"nodes":[{"id":"thread-codex","isResolved":false,"isOutdated":false,"comments":{"nodes":[{"id":"comment-codex","author":{"login":"chatgpt-codex-connector[bot]"},"body":"Please fix this","path":"fixture.txt","line":1}]}}],"pageInfo":{"hasNextPage":false,"endCursor":null}}}}}}'
   elif [[ $MOCK_GH_SCENARIO == signal-gated-thread ]]; then
-    jq -cn '{data:{repository:{pullRequest:{reviewThreads:{nodes:[{id:"thread-signal-gated",isResolved:false,isOutdated:false,comments:{nodes:[{author:{login:"github-actions[bot]"},body:"Please address this review finding",path:"fixture.txt",line:1}]}}],pageInfo:{hasNextPage:false,endCursor:null}}}}}}'
+    printf '%s\n' '{"data":{"repository":{"pullRequest":{"reviewThreads":{"nodes":[{"id":"thread-signal-gated","isResolved":false,"isOutdated":false,"comments":{"nodes":[{"author":{"login":"github-actions[bot]"},"body":"Please address this review finding","path":"fixture.txt","line":1}]}}],"pageInfo":{"hasNextPage":false,"endCursor":null}}}}}}'
   elif [[ $MOCK_GH_SCENARIO == unresolved ]]; then
-    jq -cn '{data:{repository:{pullRequest:{reviewThreads:{nodes:[{id:"thread-1",isResolved:false,isOutdated:false,comments:{nodes:[{author:{login:"reviewer"},body:"Please fix this",path:"fixture.txt",line:1}]} }],pageInfo:{hasNextPage:false,endCursor:null}}}}}}'
+    printf '%s\n' '{"data":{"repository":{"pullRequest":{"reviewThreads":{"nodes":[{"id":"thread-1","isResolved":false,"isOutdated":false,"comments":{"nodes":[{"author":{"login":"reviewer"},"body":"Please fix this","path":"fixture.txt","line":1}]}}],"pageInfo":{"hasNextPage":false,"endCursor":null}}}}}}'
   elif [[ $MOCK_GH_SCENARIO == praise-only ]]; then
-    jq -cn '{data:{repository:{pullRequest:{reviewThreads:{nodes:[{id:"thread-praise",isResolved:false,isOutdated:false,comments:{nodes:[{author:{login:"reviewer"},body:"LGTM!",path:"fixture.txt",line:1}]}}],pageInfo:{hasNextPage:false,endCursor:null}}}}}}'
+    printf '%s\n' '{"data":{"repository":{"pullRequest":{"reviewThreads":{"nodes":[{"id":"thread-praise","isResolved":false,"isOutdated":false,"comments":{"nodes":[{"author":{"login":"reviewer"},"body":"LGTM!","path":"fixture.txt","line":1}]}}],"pageInfo":{"hasNextPage":false,"endCursor":null}}}}}}'
   elif [[ $MOCK_GH_SCENARIO == praise-with-request ]]; then
-    jq -cn '{data:{repository:{pullRequest:{reviewThreads:{nodes:[{id:"thread-request",isResolved:false,isOutdated:false,comments:{nodes:[{author:{login:"reviewer"},body:"LGTM, but please fix this",path:"fixture.txt",line:1}]}}],pageInfo:{hasNextPage:false,endCursor:null}}}}}}'
+    printf '%s\n' '{"data":{"repository":{"pullRequest":{"reviewThreads":{"nodes":[{"id":"thread-request","isResolved":false,"isOutdated":false,"comments":{"nodes":[{"author":{"login":"reviewer"},"body":"LGTM, but please fix this","path":"fixture.txt","line":1}]}}],"pageInfo":{"hasNextPage":false,"endCursor":null}}}}}}'
+  elif [[ $MOCK_GH_SCENARIO == shell-metacharacters ]]; then
+    jq -cn --rawfile body "$MOCK_GH_DIR/thread-body" '{data:{repository:{pullRequest:{reviewThreads:{nodes:[{id:"thread-1",isResolved:false,isOutdated:false,comments:{nodes:[{author:{login:"reviewer"},body:$body,path:"fixture.txt",line:1}]}}],pageInfo:{hasNextPage:false,endCursor:null}}}}}}'
   elif [[ $MOCK_GH_SCENARIO == thread-change ]]; then
     count=$(next_count graphql)
     body='First request'
     [[ $count -gt 1 ]] && body='Updated request with different requirements'
     jq -cn --arg body "$body" '{data:{repository:{pullRequest:{reviewThreads:{nodes:[{id:"thread-1",isResolved:false,isOutdated:false,comments:{nodes:[{author:{login:"reviewer"},body:$body,path:"fixture.txt",line:1}]}}],pageInfo:{hasNextPage:false,endCursor:null}}}}}}'
   else
-    jq -cn '{data:{repository:{pullRequest:{reviewThreads:{nodes:[],pageInfo:{hasNextPage:false,endCursor:null}}}}}}'
+    printf '%s\n' '{"data":{"repository":{"pullRequest":{"reviewThreads":{"nodes":[],"pageInfo":{"hasNextPage":false,"endCursor":null}}}}}}'
   fi
   exit 0
 fi
