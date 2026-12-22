@@ -154,7 +154,9 @@ parse_traces() {
       (($events | length) > 0 and
         all($events[]; type == "object") and
         ([$events[] | select(type == "object" and .type == "result")] | length) == 1 and
-        ($events[-1] | type == "object" and .type == "result")) as $structure_valid
+        # Newer CLI versions append system events, such as session state, after the result.
+        ([$events[] | select((type == "object" and .type == "system") | not)][-1]
+          | type == "object" and .type == "result")) as $structure_valid
       | ([$events[]
         | select(type == "object")
         | select(.type == "assistant")

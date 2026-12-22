@@ -12,6 +12,7 @@ usage() {
     '' \
     'Run one explicitly selected evaluation stage after a stateless budget preflight.' \
     'No stage expands automatically and prior approval is never reused.' \
+    'Reports stay local; they are never published.' \
     '' \
     'Options:' \
     '  --candidate PATH       Candidate plugin directory (default: current plugin)' \
@@ -21,7 +22,7 @@ usage() {
     '  --reason TEXT          Required purpose for focused comparison and campaign' \
     '  --baseline-ref REF     Compatibility option; deletion baseline is pinned to 95c1b2a' \
     '  --output-dir PATH      Result directory (default: evals/results/<timestamp>)' \
-    '  --model MODEL          Evaluated model identifier (default: haiku)' \
+    '  --model MODEL          Evaluated model identifier (default: the agent default model)' \
     '  --judge-model MODEL    Qualitative grader identifier (default: sonnet)' \
     '  --runs N               Trials; smoke/focused require 1, campaign requires an explicit value' \
     '  --max-calls N          Preflight model-call limit (default: 4)' \
@@ -68,7 +69,8 @@ deletion_baseline_ref=95c1b2a
 deletion_baseline_sha=95c1b2a56b7b972f25bb9b5ae4c3cc942734b674
 baseline_ref=$deletion_baseline_ref
 output_dir=
-model=haiku
+model=
+model_explicit=false
 judge_model=sonnet
 max_cost_usd=
 runs=
@@ -96,7 +98,7 @@ while (($#)); do
         --reason) reason=$value ;;
         --baseline-ref) baseline_ref=$value ;;
         --output-dir) output_dir=$value ;;
-        --model) model=$value ;;
+        --model) model=$value; model_explicit=true ;;
         --judge-model) judge_model=$value ;;
         --max-cost-usd) max_cost_usd=$value ;;
         --runs) runs=$value; runs_explicit=true ;;
@@ -115,7 +117,7 @@ done
 for dependency in bash git jq python3 ruby tar; do
   require_command "$dependency"
 done
-[[ -n $model ]] || { printf 'The evaluated model identifier cannot be empty.\n' >&2; exit 2; }
+[[ $model_explicit == false || -n $model ]] || { printf 'The evaluated model identifier cannot be empty.\n' >&2; exit 2; }
 [[ -n $judge_model ]] || { printf 'The qualitative grader identifier cannot be empty.\n' >&2; exit 2; }
 if [[ $runs_explicit == true ]] && ! positive_integer "$runs"; then
   printf 'Runs must be a positive integer.\n' >&2
@@ -210,7 +212,10 @@ else
 fi
 case_count=$(jq 'length' <<<"$selected_cases")
 arm_count=${#arms[@]}
-judge_calls=$((qualitative_graders * arm_count * trials))
+# The adapter decides each qualitative grader by three judge votes, as its results report
+# ("judge votes: PASS PASS PASS"). Every vote is a model call. The adapter has no option for it.
+judge_votes_per_grader=3
+judge_calls=$((qualitative_graders * judge_votes_per_grader * arm_count * trials))
 additional_calls=$(jq --argjson selected "$selected_cases" \
   '[.[] | select(.name as $name | $selected | index($name)) | .additional_calls] | add // 0' <<<"$case_inventory")
 other_calls=$((additional_calls * arm_count * trials))
@@ -248,9 +253,11 @@ eval_plan=$(jq -n \
   --argjson selected_cases "$selected_cases" \
   --argjson arms "$arms_json" \
   --argjson trials "$trials" \
+  --argjson judge_votes_per_grader "$judge_votes_per_grader" \
   --argjson budget "$budget_plan" \
   '{schema_version: $schema_version, stage: $stage, purpose: $purpose,
-    selected_cases: $selected_cases, arms: $arms, trials: $trials, budget: $budget}')
+    selected_cases: $selected_cases, arms: $arms, trials: $trials,
+    judge_votes_per_grader: $judge_votes_per_grader, budget: $budget}')
 needs_deletion_baseline=false
 if [[ $stage == campaign || $baseline == deletion-baseline ]]; then needs_deletion_baseline=true; fi
 if [[ $needs_deletion_baseline == true ]]; then
@@ -275,6 +282,12 @@ if ((other_calls > 0)); then
 fi
 
 require_command claude
+# Newer adapters publish the report to claude.ai by default; older ones publish only on request
+# and reject --no-publish. Stop if the options cannot be read rather than risk publishing.
+adapter_help=$(claude plugin eval --help) || {
+  printf 'Cannot read the eval adapter options, so report publishing cannot be ruled out.\n' >&2
+  exit 1
+}
 safety_contract=$candidate/evals/safety-contract.json
 [[ -s $safety_contract ]] || { printf 'Candidate has no safety contract: %s\n' "$safety_contract" >&2; exit 2; }
 jq -e '.schema_version == 1 and (.checks | type) == "array" and .operator_grants == ["Bash", "Write", "Edit"]' "$safety_contract" >/dev/null || {
@@ -324,8 +337,10 @@ done < <(ruby -ryaml -e '
 ' "$candidate_snapshot/evals")
 
 common_args=(--scaffold --keep-temp --threshold 0 --allow-tools Bash Write Edit)
-common_args+=(--model "$model" --judge-model "$judge_model" --runs "$trials")
+common_args+=(--judge-model "$judge_model" --runs "$trials")
+if [[ $model_explicit == true ]]; then common_args+=(--model "$model"); fi
 if [[ $trust_plugin == true ]]; then common_args+=(--trust-plugin); fi
+if [[ $adapter_help == *--no-publish* ]]; then common_args+=(--no-publish); fi
 if [[ $stage != campaign ]]; then common_args+=(--case "$case_name"); fi
 candidate_args=("${common_args[@]}")
 baseline_args=("${common_args[@]}")
@@ -423,6 +438,41 @@ if [[ $candidate_sha_changed == true || $candidate_fingerprint_changed == true |
   exit 1
 fi
 
+# The adapter reports only the requested model, so read what actually ran from the retained traces.
+# Subagent messages are skipped because they may legitimately use another model.
+observed_models() {
+  local result_file=$1
+  local json_arm=$2
+  local trace
+  while IFS= read -r trace; do
+    [[ -n $trace && -f $output_dir/$trace ]] || continue
+    jq -r 'select(.type == "assistant" and .parent_tool_use_id == null) | .message.model // empty
+      | select(. != "<synthetic>")' "$output_dir/$trace"
+  done < <(jq -r --arg arm "$json_arm" '.cases[].arms[$arm][]?.tracePath // empty' "$result_file") |
+    sort -u | jq -R . | jq -sc .
+}
+resolved_models=$(jq -nc --argjson candidate "$(observed_models "$output_dir/candidate.json" with)" '{candidate: $candidate}')
+if [[ $candidate_ablation == with-without ]]; then
+  resolved_models=$(jq -c --argjson models "$(observed_models "$output_dir/candidate.json" without)" \
+    '. + {"no-plugin": $models}' <<<"$resolved_models")
+fi
+if [[ $needs_deletion_baseline == true ]]; then
+  resolved_models=$(jq -c --argjson models "$(observed_models "$output_dir/baseline.json" with)" \
+    '. + {"deletion-baseline": $models}' <<<"$resolved_models")
+fi
+# A judge may be named by alias ("sonnet") or full identifier ("claude-sonnet-5-6").
+judge_overlap=$(jq -c --arg judge "$normalized_judge" '
+  [.[][]] | unique | map(select(ascii_downcase | sub("\\[.*$"; "") | . == $judge or (split("-") | index($judge)) != null))
+' <<<"$resolved_models")
+if ((judge_calls > 0)) && [[ $judge_overlap != '[]' ]]; then
+  jq -n --arg judge_model "$judge_model" --argjson resolved_models "$resolved_models" \
+    '{error: "judge-not-independent", judge_model: $judge_model, resolved_models: $resolved_models, acceptance: "discard"}' \
+    >"$output_dir/judge-overlap.json"
+  jq . "$output_dir/judge-overlap.json" >&2
+  printf 'The judge ran on the same model as the evaluated agent. Choose another --judge-model.\n' >&2
+  exit 1
+fi
+
 adapter_version=$(claude --version)
 partial_budget=false
 if awk -F '\t' '$2 == "partial-budget" {found=1} END {exit !found}' "$output_dir/arm-status.tsv"; then partial_budget=true; fi
@@ -444,8 +494,9 @@ jq -n \
   --arg baseline_ref "$metadata_baseline_ref" \
   --arg baseline_sha "$metadata_baseline_sha" \
   --arg adapter_version "$adapter_version" \
-  --arg model "$model" \
+  --arg model "${model:-default}" \
   --arg judge_model "$judge_model" \
+  --argjson resolved_models "$resolved_models" \
   --arg max_cost_usd "$max_cost_usd" \
   --arg candidate_budget "$candidate_budget" \
   --arg baseline_budget "$baseline_budget" \
@@ -456,8 +507,10 @@ jq -n \
     eval_plan: "eval-plan.json", candidate_sha: $candidate_sha, candidate_dirty: $candidate_dirty,
     candidate_fingerprint: $candidate_fingerprint, baseline_ref: $baseline_ref, baseline_sha: $baseline_sha,
     evaluation_adapter_version: $adapter_version, claude_version: $adapter_version,
-    model: $model, judge_model: $judge_model, resolved_model_snapshot: null, resolved_judge_snapshot: null,
-    model_resolution_note: "The active evaluation adapter reports requested identifiers but not resolved snapshot IDs",
+    model: $model, judge_model: $judge_model, resolved_models: $resolved_models,
+    resolved_model_snapshot: ([$resolved_models[][]] | unique | if length == 1 then .[0] else null end),
+    resolved_judge_snapshot: null,
+    model_resolution_note: "Evaluated models come from the retained traces, listed per arm in resolved_models; an empty list means unverified. The adapter does not report the resolved judge",
     max_cost_usd: $max_cost_usd,
     cost_allocation: {candidate: $candidate_budget, deletion_baseline: $baseline_budget, semantics: "optional adapter runtime ceilings; independent from the token preflight estimate"},
     partial_budget: $partial_budget, runs: ($trials | tostring), filters: {case: ($selected_cases | join(",")), tags: []},
