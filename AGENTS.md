@@ -171,9 +171,7 @@ How would you like to proceed?
 **Primary resource**: Use the `creating-skills` skill for comprehensive skill creation guidance, including:
 - Use case definition and success criteria
 - File structure and frontmatter rules
-- Workflow patterns
 - Testing methodology (layered tests and the evaluation policy)
-- Troubleshooting guide
 
 The guidance below adapts Anthropic's authoring recommendations to this project's evaluation policy.
 
@@ -199,7 +197,7 @@ Test across target models when an approved portability campaign calls for it. Fo
 
 ### Complex Task Workflows
 
-State the required outcome, constraints, and completion check for a multi-stage process. Prescribe an exact sequence or checklist only where order is a safety invariant, an external protocol, a fragile operation, or a user requirement; see `plugins/skill-set/skills/creating-skills/SKILL.md` and `plugins/skill-set/skills/creating-skills/reference/patterns.md`.
+State the required outcome, constraints, and completion check for a multi-stage process. Prescribe an exact sequence or checklist only where order is a safety invariant, an external protocol, a fragile operation, or a user requirement; see `plugins/skill-set/skills/creating-skills/SKILL.md`.
 
 ### Validation Loops
 

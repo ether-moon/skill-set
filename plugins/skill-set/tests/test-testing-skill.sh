@@ -9,10 +9,9 @@ repo_dir=$(cd -- "$plugin_dir/../.." && pwd)
 source "$test_dir/test-helper.sh"
 
 skill=$plugin_dir/skills/driving-with-tests/SKILL.md
-tdd=$plugin_dir/skills/driving-with-tests/reference/tdd.md
 
 [[ ! -d $plugin_dir/skills/developing-test-first ]] || fail 'developing-test-first must be integrated and removed'
-assert_file "$tdd"
+assert_file "$skill"
 grep -Eq 'Orient.*Red/Green/Refactor.*Probe.*Guard' "$skill"
 grep -Eqi 'new behavior.*Red/Green/Refactor' "$skill"
 grep -Eqi 'bug fix.*Red/Green/Refactor' "$skill"
@@ -22,10 +21,10 @@ grep -Eqi 'alternative validation' "$skill"
 grep -Eqi 'existing implementation|user changes' "$skill"
 grep -Eqi 'regression or characterization test' "$skill"
 grep -Eqi 'project directive|user.*strict TDD' "$skill"
-grep -Eq 'one test.*one implementation.*one cycle' "$tdd"
-grep -Eq 'Verify RED' "$tdd"
-grep -Eq 'Minimal GREEN' "$tdd"
-grep -Eq 'Refactor only while green' "$tdd"
+grep -Eq 'one test.*one implementation.*one cycle' "$skill"
+grep -Eq 'RED.*verify it fails for the intended missing behavior' "$skill"
+grep -Eq 'GREEN.*smallest production change' "$skill"
+grep -Eq 'REFACTOR.*only while every relevant test remains green' "$skill"
 
 if grep -Ern 'developing-test-first' \
   "$repo_dir/README.md" "$repo_dir/AGENTS.md" \

@@ -64,7 +64,11 @@ Do not use changed-line counts as a correctness proxy. When uncertain, choose AM
 
 Skip resolved findings, duplicates, and observations that propose no action. Classify a proposed change by its effect even when the source labels it informational. Renaming an exported method requires a decision about its callers. Preserve source attribution so a skipped result remains auditable.
 
-Read [classification examples](reference/classification.md) when a finding is borderline. Examples apply only after source verification and never override the four OBVIOUS conditions or the always-AMBIGUOUS rules.
+### Borderline Findings
+
+- Verify the finding against the target first. A failing check identifies a symptom, not necessarily the fix: a failed assertion with no established expected behavior is AMBIGUOUS, and rewriting the assertion just to pass is not a fix.
+- A fix with side effects beyond the immediate change is AMBIGUOUS, such as removing an "unused" name reached through reflection or renaming a serialized field.
+- When one finding mixes an obvious fix with an open choice, split it and note the relationship. Both parts wait for the decision.
 
 ## Severity
 
@@ -80,12 +84,10 @@ Severity affects ordering, never mutation authority.
 
 1. **Normalize** — deduplicate findings and record source, target, and scope. Preserve differing source positions, supporting evidence, and conditions when merging related findings; agreement alone does not verify correctness or settle a user decision.
 2. **Classify** — mark every finding OBVIOUS, AMBIGUOUS, or SKIP before mutation.
-3. **Decide** — if any item is AMBIGUOUS, pause before any mutation. Present every unresolved AMBIGUOUS item in one escalation batch, using the format below, then wait once for the user's answers. If some decisions remain unresolved, present all of them together in the next batch. Do not ask for approval of OBVIOUS fixes or for a generic proceed confirmation.
+3. **Decide** — if any item is AMBIGUOUS, pause before any mutation. Present every unresolved AMBIGUOUS item in one escalation batch, using the format below, then wait once for the user's answers. If some decisions remain unresolved, retain the settled answers, make no edits, and present all remaining items together in the next batch. A skipped choice counts as a completed decision. Do not ask for approval of OBVIOUS fixes or for a generic proceed confirmation.
 4. **Resolve** — when no AMBIGUOUS item exists, apply all OBVIOUS fixes immediately. Otherwise, after every required decision is complete, automatically apply all queued OBVIOUS fixes and every selected AMBIGUOUS resolution in one bounded pass without another confirmation.
 5. **Verify** — run the checks needed to verify every applied fix. Keep failures bounded to the original scope.
-6. **Return** — report applied, failed, and skipped items plus verification evidence and unused publication capabilities.
-
-When applying a decision or handing off unresolved findings, use the [resolution contract and output formats](reference/resolution.md).
+6. **Return** — report applied, failed, and skipped items, verification evidence, and which capabilities were used or left unused. For a failure, include the stale state or missing evidence and a recovery action inside the original scope.
 
 ## Escalation Question Format
 
