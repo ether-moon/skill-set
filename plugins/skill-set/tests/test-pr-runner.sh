@@ -1047,6 +1047,24 @@ if begin_case workspace-mode-required; then
     "recovery workspace mode enforcement"
 fi
 
+# Two names already validated in this run must not vouch for a value that joins them.
+if begin_case branch-name-newline; then
+  make_fixture
+  export MOCK_GH_SCENARIO=fail
+  initialized=$(init_case)
+  run_id=$(jq -r .run_id <<<"$initialized")
+  snapshot_case 101 >/dev/null
+  resolver_branch=$(git -C "$repo" branch --show-current)
+  joined_branch=$(run_fail transition --pr 17 --from blocked --to resolving \
+    --expected-run-id "$run_id" --increment-cycle --worktree "$repo" \
+    --resolver-branch "$resolver_branch" --remote origin --remote-branch feature \
+    --expected-remote-sha "$head_sha" --base-sha "$head_sha" \
+    --base-branch "$resolver_branch"$'\n'feature --workspace-mode current \
+    --resolver-agent ci-failure-resolver)
+  assert_equals invalid_branch "$(jq -r .error.code <<<"$joined_branch")" \
+    "newline in branch name"
+fi
+
 if begin_case wrong-branch-binding; then
   make_fixture
   export MOCK_GH_SCENARIO=fail

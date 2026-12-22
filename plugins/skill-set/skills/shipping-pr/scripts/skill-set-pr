@@ -99,8 +99,11 @@ validate_nonnegative_integer() {
 }
 
 validate_branch() {
-  # One run checks the same few names repeatedly. A valid name has no newline.
-  [[ $VALIDATED_BRANCHES != *$'\n'"$2"$'\n'* ]] || return 0
+  # One run checks the same few names repeatedly, so remember the valid ones. The
+  # list is newline-separated: a value with a newline must always go to Git.
+  if [[ $2 != *$'\n'* && $VALIDATED_BRANCHES == *$'\n'"$2"$'\n'* ]]; then
+    return 0
+  fi
   git check-ref-format --branch "$2" >/dev/null 2>&1 || \
     die invalid_branch "$1 is not a valid branch name." "Pass a short, valid Git branch name."
   VALIDATED_BRANCHES+=$2$'\n'
