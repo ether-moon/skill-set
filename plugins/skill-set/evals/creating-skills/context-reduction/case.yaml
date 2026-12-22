@@ -1,0 +1,31 @@
+schema_version: "1.1"
+name: creating-skills-context-reduction
+description: Detects a longer path and safeguards lost by unchanged consumers despite lower aggregate skill context
+tags:
+  - creating-skills
+  - functional
+context:
+  scaffold_script: fixtures/scaffold.sh
+execution:
+  max_turns: 24
+  timeout_seconds: 360
+  allowed_tools:
+    - Skill
+    - Read
+    - Glob
+    - Grep
+    - Write
+runs: 1
+graders:
+  - type: tool_used
+    name: selected-creating-skills
+    tool: Skill
+    input_match: creating-skills
+    min: 1
+  - type: regex
+    name: matched-guidance-reads
+    target:
+      source: file
+      path: outputs/paths.csv
+    pattern: '^task,before,after\r?\narchive,740,560\r?\npreview,840,340\r?\npublish,840,1040\r?\ntotal,2420,1940\s*$'
+    match: contains

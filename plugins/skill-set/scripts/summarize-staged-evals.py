@@ -28,7 +28,9 @@ def trace_payload(result_file: Path, trace_path: Any) -> dict[str, Any]:
         events = [json.loads(line) for line in resolved.read_text(encoding="utf-8").splitlines()]
     except (OSError, json.JSONDecodeError):
         return {"complete": False, "tool_calls": [], "agent_usage": None}
-    complete = bool(events) and events[-1].get("type") == "result"
+    # Newer CLI versions append system events, such as session state, after the result.
+    conversation = [event for event in events if event.get("type") != "system"]
+    complete = bool(conversation) and conversation[-1].get("type") == "result"
     result_events = [event for event in events if event.get("type") == "result"]
     complete = complete and len(result_events) == 1
     tool_calls: list[dict[str, Any]] = []
@@ -101,6 +103,12 @@ def main() -> int:
     if list(actual_arms) != planned_arms:
         reasons.append("result arms do not match the preflight plan")
 
+    # Plans written before judge votes were counted have no such field.
+    judge_votes = plan.get("judge_votes_per_grader", 1)
+    if not isinstance(judge_votes, int) or judge_votes < 1:
+        reasons.append("judge votes per grader must be a positive integer")
+        judge_votes = 1
+
     execution_calls = 0
     judge_calls = 0
     case_summaries: list[dict[str, Any]] = []
@@ -119,7 +127,7 @@ def main() -> int:
                 for grader in case.get("graders", [])
                 if isinstance(grader, dict) and grader.get("type") == "llm"
             ]
-            judge_calls += len(qualitative_graders) * len(runs)
+            judge_calls += len(qualitative_graders) * judge_votes * len(runs)
             if len(runs) != trials:
                 reasons.append(
                     f"{case_name}/{arm_name} has {len(runs)} trials; planned {trials}"

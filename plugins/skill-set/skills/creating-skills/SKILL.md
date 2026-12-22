@@ -15,11 +15,13 @@ Complete authorized local edits, fix resulting validation failures, and rerun af
 
 ## Author the Smallest Useful Skill
 
-Assume the model can choose ordinary implementation steps. Include non-obvious context, explicit preferences, operational constraints, and completion conditions that change observable behavior. Prescribe exact tools or order only for an external contract, fragile operation, or user requirement.
+Leave routine steps to the model. Include non-obvious context, explicit preferences, constraints, and completion conditions that change behavior. Prescribe tools or order only for external contracts, fragile operations, or user requirements.
 
 Distinguish **capability skill** guidance from **preference skill** policy; a skill may contain both. Capability guidance needs evidence of added value. Model improvement alone does not invalidate a human preference or authority boundary.
 
-Keep descriptions short and specific to selection. Put shared constraints in `SKILL.md` and conditional detail in references with clear reading conditions. Point to authoritative code, configuration, or document sections instead of copying their inventories. Preserve non-obvious contracts and rationale. Add scripts only when repeated or fragile deterministic work justifies them.
+Keep descriptions short and specific to selection. Put shared constraints in `SKILL.md` and conditional detail in references with clear reading conditions. Link authoritative sources instead of copying inventories. Preserve non-obvious contracts and rationale. Add scripts only for repeated or fragile deterministic work that warrants them.
+
+Before reducing or comparing skill context, [measure complete reading paths](reference/context.md).
 
 When authoring durable artifacts, read the [structure and content policy](reference/structure.md). Preserve project formats and content policies through the contract and policy gate, including English repository content and user-language runtime output.
 
@@ -39,7 +41,7 @@ Use deterministic validation first. Check affected structure, links, scripts, an
 
 Before any fresh model-backed worker, judge, optimizer, or other delegated model call, read [evaluation policy](reference/evaluation.md) and run `scripts/plan_eval_budget.py` for the planned run. The planner uses Python 3 and its standard library. The default ceiling is 4 total calls and 100,000 projected tokens per run. Development smoke, and a single-case focused comparison with a recorded purpose, run without separate approval under the policy's standing allowance of 12 calls and 300,000 projected tokens per task; anything else needs explicit approval. Do not start a call after a blocked or exhausted plan.
 
-Model stages stay separate: development smoke is candidate-only and single-trial; focused comparison needs a recorded purpose, and beyond the standing allowance a separately approved budget; a campaign covers full suites, repeated trials, or cross-model evaluation. Do not expand stages automatically. Continue an already approved plan without repeated confirmation, including only iteration explicitly included in that plan.
+Model stages stay separate: development smoke is candidate-only and single-trial; focused comparison needs a recorded purpose, and beyond the standing allowance a separately approved budget; a campaign covers full suites, repeated trials, or cross-model evaluation beyond the allowance. Do not expand stages automatically. Continue an already approved plan without repeated confirmation, including only iteration explicitly included in that plan.
 
 For behavioral case design, read [testing and isolation policy](reference/testing.md). Evaluate outcome, conformance, safety, and efficiency. Grade results rather than incidental paths, inspect traces as well as scores, and report unavailable evaluation honestly. Deterministic validation does not prove model behavior or performance improvement.
 
