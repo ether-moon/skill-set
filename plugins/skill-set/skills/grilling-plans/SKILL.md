@@ -21,16 +21,14 @@ Reopen a settled decision only when it contradicts another settled decision, the
 ## Protocol
 
 1. Extract explicit decisions, assumptions, and unresolved branches from the plan.
-2. Verify present-state claims in code before asking the user. Use targeted search and report the evidence concisely.
-3. Order unresolved branches by dependency. When a downstream branch depends on an earlier answer, state that condition explicitly.
+2. Verify present-state claims in code before asking the user, including whether a proposed capability already exists. Use targeted search and report the evidence concisely.
+3. Order unresolved branches by dependency, with the constraining decision first. When a downstream question applies only under a particular upstream answer, state that condition and include it in the same batch.
 4. Ask every currently identifiable question in one response. For each question, include the evidence, why the decision matters, 2–3 concrete alternatives, and one recommended answer.
 5. Wait once for the user's batch response, then update the decision ledger as Confirmed, Rejected, or Unresolved.
-6. Sharpen vague terms immediately; a phrase such as “standard,” “fast,” or “partial success” is not a resolved decision.
+6. Sharpen vague terms immediately; a phrase such as “standard,” “fast,” or “partial success” is not a resolved decision. Mark a decision Confirmed only when it is precise enough that implementation would not need to guess.
 7. If the response leaves decisions unanswered or introduces new branches, present every remaining question together in the next response. Do not impose a question-count limit.
 
 Questions answered by code are evidence, not questions for the user. If the user stops before resolving every branch, return the ledger with those branches under Unresolved and without pressure to continue.
-
-When one decision depends on another, follow the [decision ordering guide](reference/decision-tree-walk.md). When a proposal conflicts with repository evidence, use the [cross-reference guide](reference/codebase-cross-reference.md).
 
 ## Question Format
 

@@ -49,9 +49,6 @@ Extend an existing regression case when it covers the failure; add a distinct ca
 
 Use a focused comparison when deciding whether capability guidance still adds value; retire it only when approved evidence shows no material outcome, safety, or efficiency benefit. Test preference fidelity against the current human workflow. Keep model comparisons and portability campaigns separately scoped and budgeted.
 
-## Handoff and Conditional References
+## Handoff
 
-Report the completed change, validation evidence, and remaining uncertainty. Apply only the relevant sections of [the completion checklist](reference/checklist.md); do not load it for a self-contained edit with an explicit completion check.
-
-- [Workflow patterns](reference/patterns.md) — when choosing a structure for a multi-step or fragile workflow.
-- [Troubleshooting](reference/troubleshooting.md) — when delegation, evaluation, or acceptance is blocked.
+Report the completed change, validation evidence, and remaining uncertainty without claiming unmeasured behavioral or performance gains.

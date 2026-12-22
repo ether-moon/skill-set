@@ -8,7 +8,6 @@ plugin_dir=$(cd -- "$test_dir/.." && pwd)
 source "$test_dir/test-helper.sh"
 
 skill=$plugin_dir/skills/grilling-plans/SKILL.md
-decision_tree=$plugin_dir/skills/grilling-plans/reference/decision-tree-walk.md
 command=$plugin_dir/commands/plan/grill.md
 question_case_dir=$plugin_dir/evals/grilling-plans/first-decision
 question_case_file=$question_case_dir/case.yaml
@@ -19,7 +18,6 @@ prompt_file=$case_dir/prompt.md
 grader_dir=$case_dir/graders
 
 assert_file "$skill"
-assert_file "$decision_tree"
 assert_file "$command"
 assert_file "$question_case_file"
 assert_file "$question_grader"
@@ -28,10 +26,10 @@ assert_file "$prompt_file"
 
 grep -Fq 'Ask every currently identifiable question in one response' "$skill"
 grep -Fq 'Do not impose a question-count limit' "$skill"
-grep -Fq 'include it in the same batch' "$decision_tree"
+grep -Fq 'include it in the same batch' "$skill"
 grep -Fq 'Ask all currently identifiable questions in one response' "$command"
 if grep -Eqi 'one question per turn|maximum of (5|five)|Question N/5|five-question' \
-  "$skill" "$decision_tree" "$command"; then
+  "$skill" "$command"; then
   fail 'grilling-plans retains the serialized or five-question protocol'
 fi
 grep -Fq 'all currently identifiable decision questions' "$question_grader"
