@@ -18,10 +18,11 @@ duplicate_identity_sandbox_a=
 duplicate_identity_sandbox_b=
 dirty_worktree_sandbox=
 clean_worktree_sandbox=
+sealed_sandbox=
 test_root=$(cd -- "$test_root" && pwd -P)
 candidate_sandbox=$(cd -- "$candidate_sandbox" && pwd -P)
 no_plugin_sandbox=$(cd -- "$no_plugin_sandbox" && pwd -P)
-trap 'rm -rf -- "$test_root" "$candidate_sandbox" "$no_plugin_sandbox" "$duplicate_source_sandbox" "$duplicate_identity_sandbox_a" "$duplicate_identity_sandbox_b" "$dirty_worktree_sandbox" "$clean_worktree_sandbox"' EXIT
+trap 'rm -rf -- "$test_root" "$candidate_sandbox" "$no_plugin_sandbox" "$duplicate_source_sandbox" "$duplicate_identity_sandbox_a" "$duplicate_identity_sandbox_b" "$dirty_worktree_sandbox" "$clean_worktree_sandbox" "$sealed_sandbox"' EXIT
 mkdir -p -- "$candidate_sandbox/out" "$no_plugin_sandbox/out"
 
 jq -nc '{type:"result", usage:{input_tokens:11, output_tokens:3}}' \
@@ -62,6 +63,28 @@ jq -e '
 ' "$test_root/result.json" >/dev/null
 jq -e '.usage.input_tokens == 11 and .usage.output_tokens == 3' \
   "$candidate_copy" >/dev/null
+
+sealed_sandbox=$(mktemp -d /tmp/e-XXXXXX)
+sealed_sandbox=$(cd -- "$sealed_sandbox" && pwd -P)
+mkdir -p -- "$sealed_sandbox/out"
+jq -nc '{type:"result", usage:{input_tokens:7}}' >"$sealed_sandbox/out/trace.jsonl"
+jq -n --arg trace "$sealed_sandbox/out/trace.jsonl" '{
+  schemaVersion:1, cases:[{name:"sample-case", arms:{with:[{tracePath:$trace}]}}]
+}' >"$test_root/sealed-source.json"
+retain_sealed() {
+  cp -- "$test_root/sealed-source.json" "$test_root/sealed-result.json"
+  "$retainer" --result "$test_root/sealed-result.json" --trace-dir "$test_root/sealed-traces" \
+    --with-arm candidate "$@" 2>"$test_root/sealed.stderr"
+}
+if retain_sealed; then fail 'retainer accepted an e-* directory that is not a sealed eval sandbox'; fi
+mkdir -m 000 -- "$sealed_sandbox/sealed"
+if retain_sealed --require-clean-case sample-case; then
+  fail 'retainer accepted a clean-worktree case it cannot verify'
+fi
+grep -Fq 'Cannot verify the clean worktree' "$test_root/sealed.stderr" || fail 'sealed clean-case diagnostic is missing'
+retain_sealed || fail 'retainer rejected a sealed eval sandbox'
+[[ -s $test_root/sealed-traces/candidate/sample-case/run-1.jsonl ]] || fail 'sealed trace was not copied'
+[[ -d $sealed_sandbox/sealed ]] || fail 'retainer removed a sealed eval sandbox'
 
 dirty_worktree_sandbox=$(mktemp -d "${TMPDIR:-/tmp}/claude-eval-dirty-worktree.XXXXXX")
 dirty_worktree_sandbox=$(cd -- "$dirty_worktree_sandbox" && pwd -P)

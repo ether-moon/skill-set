@@ -47,6 +47,9 @@ grep -Eq 'MAX_CALLS:.*inputs.max_calls' "$eval_workflow"
 grep -Eq 'MAX_TOTAL_TOKENS:.*inputs.max_total_tokens' "$eval_workflow"
 # shellcheck disable=SC2016 # EVAL_MODEL is literal workflow syntax.
 grep -Eq -- '--model "\$EVAL_MODEL"' "$eval_workflow"
+if grep -A4 -E '^      model:$' "$eval_workflow" | grep -E 'default:' >/dev/null; then
+  fail 'the evaluation workflow must leave the evaluated model to the agent default'
+fi
 # shellcheck disable=SC2016 # JUDGE_MODEL is literal workflow syntax.
 grep -Eq -- '--judge-model "\$JUDGE_MODEL"' "$eval_workflow"
 grep -Eq 'acceptance-summary.json' "$eval_workflow"
