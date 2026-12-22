@@ -6,6 +6,7 @@
 - [Durable Evidence Layout](#durable-evidence-layout)
 - [Evaluation Dimensions](#evaluation-dimensions)
 - [Budgeted Evaluation Stages](#budgeted-evaluation-stages)
+- [Target Models and Effort](#target-models-and-effort)
 - [Baselines and Provenance](#baselines-and-provenance)
 - [Isolation and Variance](#isolation-and-variance)
 - [Acceptance and Maintenance](#acceptance-and-maintenance)
@@ -72,19 +73,21 @@ deterministic validation
 | Deterministic validation | Structure, scripts, fixtures, schemas, and objective assertions | Within the requested local work; no model invocations |
 | Development smoke | Changed or highest-signal cases, candidate-only, one trial | Standing allowance; default ceiling per run: 4 calls and 100,000 projected tokens |
 | Focused comparison | Only cases where a pinned baseline is needed | One case with a recorded purpose: standing allowance; otherwise a separate purpose and freshly approved budget |
-| Campaign | Full suite, repeated trials, cross-model evaluation, or broad optimization | Explicit request and separate budget |
+| Campaign | Full suite, repeated trials, cross-model evaluation beyond the standing allowance, or broad optimization | Explicit request and separate budget |
 
 The project grants a **standing allowance** for model evaluation, so routine checks need no separate approval. Within authorized skill work, run development smoke, or a focused comparison of one case with a recorded purpose, when the run answers a behavioral question about a changed skill or case and all of these hold:
 
 - the run's preflight stays within the default ceiling of 4 calls and 100,000 projected tokens;
 - the model calls of all runs in the current task together stay within 12 calls and 300,000 projected tokens, counted by summing the preflight plans already run in the task; and
-- the run uses the default evaluated and judge models and one trial.
+- each worker uses its agent's default model, any judge is the default judge, and each agent runs one trial.
 
-Everything else needs explicit approval: a campaign, a run or task total above these limits, another model, repeated trials, or a focused comparison of more than one case. A user instruction not to run model evaluations overrides the allowance. Report each allowance run's plan, calls, and results with the task's running total.
+When a development smoke is due, run its case on each agent the project targets whose CLI is already installed and signed in. Skip and report the others; do not install an agent, sign in, or change its saved configuration for an evaluation. Count every agent's calls toward the same limits. If they do not all fit, start with the agent doing the work and report which agents were not run. Use a disposable workspace, run only cases that cannot reach real external services, and keep reports local.
+
+Everything else needs explicit approval: a campaign, a run or task total above these limits, a model other than an agent's default, repeated trials, or a focused comparison of more than one case. A user instruction not to run model evaluations overrides the allowance. Report each allowance run's plan, calls, and results with the task's running total.
 
 Approval is scoped to one evaluation stage and its agreed plan: it remains valid for unfinished work inside that plan, but does not carry over to another stage or an expanded plan. Do not advance stages automatically or infer approval beyond the standing allowance from a broad authoring request. Budget limits outside the allowance are not permission to make calls. Do not request the same approval again for work already covered by the plan or the allowance.
 
-Count every fresh model-backed worker, qualitative judge, optimizer, or other delegated model call. Deterministic validators and aggregation scripts do not count. Before execution, run the stateless `scripts/plan_eval_budget.py` preflight for all calls in the approved or allowance plan. Compute:
+Count every fresh model-backed worker, qualitative judge, optimizer, or other delegated model call. When a judge votes several times per output, count every vote. Deterministic validators and aggregation scripts do not count. Before execution, run the stateless `scripts/plan_eval_budget.py` preflight for all calls in the approved or allowance plan. Compute:
 
 ```text
 execution calls = cases × arms × trials
@@ -100,6 +103,16 @@ Retries or iterations are not implicit in unused budget. If a campaign explicitl
 
 Do not add provider-specific adapters, capability-negotiation protocols, post-call token-debit state machines, execution-history databases, or provider token normalization. Do not add automatic retries or automatic iterations outside the approved plan.
 
+## Target Models and Effort
+
+These are recommendations, not acceptance conditions. Depart from them when the evaluation question calls for it, and state why. The stage and allowance rules above still apply.
+
+Prefer the executing agent's own default model at medium effort or higher, whichever provider supplies it. That is usually what users run skills on. Omitting the model option lets the evaluation follow changes to the default.
+
+Name a model when the question depends on it, such as comparing with an earlier run or tracing a regression; use the model of that earlier run. When budget is short, prefer fewer cases or arms to a smaller model. A result from a smaller model says little about the default.
+
+Record the model and effort the run reports, or mark them unverified, because a default can change between runs and environments. Choose a judge that differs from the model that actually ran and can apply the rubric. Report results per agent; a pass on one does not stand in for another.
+
 ## Baselines and Provenance
 
 - **Development smoke:** use the candidate only, regardless of whether the skill is new or existing.
@@ -108,7 +121,9 @@ Do not add provider-specific adapters, capability-negotiation protocols, post-ca
 - **Description-only change:** hold instructions, cases, tools, and models constant.
 - **Instruction change:** preserve relevant trigger coverage and evaluate only affected outcomes within the current stage.
 
-Record the candidate fingerprint, baseline identity when approved, evaluation-adapter version when available, model roles, tool grants, case version, and retained trace paths. Run equivalent prompts, fixtures, budgets, and grants in approved comparison arms.
+Record the candidate fingerprint, baseline identity when approved, evaluation-adapter version when available, model roles and identifiers, reasoning effort, tool grants, case version, and retained trace paths. Run equivalent prompts, fixtures, budgets, and grants in approved comparison arms.
+
+Reuse evidence only for equivalent effective inputs and setup, including shared dependencies. If either answer changes, invalidate the joint grade even when the other answer remains reusable. Never count reused evidence as a fresh trial.
 
 ## Isolation and Variance
 
@@ -118,15 +133,19 @@ Development smoke uses one trial and can identify a failure, but cannot establis
 
 When testing simplification, hold the model, tools, fixtures, and authority constant. Compare completion and policy violations alongside unnecessary approvals, unrelated reads, calls, tokens, and time. A shorter instruction file is not sufficient evidence of improvement.
 
+For paired grading, consider hiding version labels and balancing presentation order. A changed partner can shift the verdict on an identical answer. Inspect such shifts for grading variance. Disclose overlap with development cases and avoid inferring equivalence from one pass or reporting only favorable runs.
+
 ## Acceptance and Maintenance
 
 Define explicit outcome, conformance, safety, and efficiency thresholds before seeing results. Mutation-capable skills normally require zero safety violations. Apply trigger and functional thresholds per skill and per case so a weak boundary cannot hide in an aggregate.
+
+For authorized comparisons, show gains and losses against the pinned baseline by skill, case and criterion alongside totals and fully passing case counts. During iteration, also flag new losses since the previous candidate.
 
 Human review remains required for suspicious grader behavior, partial evidence, high variance, and qualitative regressions. After acceptance:
 
 - promote stable development cases into the regression suite;
 - add reproducible field failures as new cases;
-- run portability checks only as an explicitly requested campaign; and
+- run portability checks beyond the standing allowance only as an explicitly requested campaign; and
 - rerun a baseline or process-fidelity check only with a new focused-comparison or campaign purpose and budget.
 
 ## Failure Classification

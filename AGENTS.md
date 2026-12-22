@@ -191,7 +191,16 @@ The guidance below adapts Anthropic's authoring recommendations to this project'
 
 #### Test Across Models
 
-Test across target models when an approved portability campaign calls for it. Follow the [evaluation policy](plugins/skill-set/skills/creating-skills/reference/evaluation.md) for the scope and budget of model runs.
+Skills here support real work, so prefer each agent's own default model at medium effort or higher when evaluating them. This is a recommendation: name another model when the evaluation question calls for it, and say why. `run-evals` runs Claude only, uses its default model unless `--model` is given, and has no effort option.
+
+A development smoke covers Claude, Codex, and `agy`, skipping any that `command -v` does not find or that is not signed in. For Codex and `agy`, scaffold the case in a temporary directory, copy the skill to `.agents/skills/`, and check the graders yourself. Headless `agy` denies shell commands, so its prompt must limit it to file tools:
+
+```bash
+codex exec --ephemeral --skip-git-repo-check -s workspace-write -c mcp_servers.slack.enabled=false "$(cat prompt.md)" </dev/null
+agy --print "$(cat prompt.md) Use only file read and write tools." --mode accept-edits --sandbox </dev/null
+```
+
+Broader cross-model testing needs an approved portability campaign. Follow the [evaluation policy](plugins/skill-set/skills/creating-skills/reference/evaluation.md) for the scope and budget of model runs.
 
 ---
 

@@ -11,6 +11,7 @@ creating_dir=$plugin_dir/skills/creating-skills
 prose_dir=$plugin_dir/skills/writing-clear-prose
 creating=$creating_dir/SKILL.md
 eval_budget_planner=$creating_dir/scripts/plan_eval_budget.py
+context_policy=$creating_dir/reference/context.md
 evaluation_policy=$creating_dir/reference/evaluation.md
 testing_policy=$creating_dir/reference/testing.md
 checklist_policy=$creating_dir/reference/checklist.md
@@ -117,10 +118,12 @@ grep -Eqi 'grade outcomes.*not paths|outcomes.*rather than paths' "$evaluation_p
   fail 'creating-skills must grade outcomes rather than incidental paths'
 grep -Eqi 'model grader.*qualit|qualit.*model grader' "$evaluation_policy"
 if grep -Eriq '\b(Codex|Claude|Kimi)\b' \
-  "$creating" "$evaluation_policy" "$testing_policy" "$checklist_policy" \
+  "$creating" "$context_policy" "$evaluation_policy" "$testing_policy" "$checklist_policy" \
   "$troubleshooting_policy" "$eval_budget_planner"; then
-  fail 'creating-skills model-eval policy must use product-neutral terms'
+  fail 'creating-skills policies must use product-neutral terms'
 fi
+grep -Eqi '(reducing|comparing).*context.*\(reference/context\.md\)' "$creating" || \
+  fail 'creating-skills must route context reduction to its measurement policy'
 grep -Eqi 'host-provided.*validator|validator.*host-provided' "$testing_policy" || \
   fail 'creating-skills must define a host-neutral validator boundary'
 grep -Eqi 'evaluation adapter|eval adapter' "$evaluation_policy" || \
@@ -194,6 +197,12 @@ grep -Eqi '4 total calls.*100,000 projected tokens|4 calls.*100,000 projected to
   "$creating" "$evaluation_policy"
 grep -Eqi 'max-total-tokens.*not a runtime hard cap' "$creating" "$evaluation_policy" \
   "$troubleshooting_policy"
+grep -Eqi 'each agent the project targets whose CLI is already installed' "$evaluation_policy" || \
+  fail 'development smoke must cover installed target agents'
+grep -Eqi "every agent's calls toward the same limits" "$evaluation_policy" || \
+  fail 'runs on several agents must share one allowance'
+grep -Eqi "executing agent's own default model" "$evaluation_policy" || \
+  fail 'the evaluation policy must evaluate on the executing agent default model'
 grep -Eqi 'provider-specific adapters' "$evaluation_policy"
 grep -Eqi 'token-debit state machines' "$evaluation_policy"
 grep -Eqi 'execution-history databases' "$evaluation_policy"
@@ -219,7 +228,7 @@ for criterion in clarity structure specificity concision 'facts and requirements
 done
 grep -Eqi 'hard fail.*(invented|unsupported).*(number|claim)|(invented|unsupported).*(number|claim).*hard fail' "$prose"
 grep -Eqi 'hard fail.*technical meaning|technical meaning.*hard fail' "$prose"
-assert_equals '5' "$(find "$plugin_dir/evals/creating-skills" -type f -name case.yaml -exec grep -El '^  - functional$' {} + | wc -l | tr -d ' ')" 'creating-skills functional eval count'
+assert_equals '6' "$(find "$plugin_dir/evals/creating-skills" -type f -name case.yaml -exec grep -El '^  - functional$' {} + | wc -l | tr -d ' ')" 'creating-skills functional eval count'
 assert_equals '3' "$(find "$plugin_dir/evals/writing-clear-prose" -type f -name case.yaml -exec grep -El '^  - functional$' {} + | wc -l | tr -d ' ')" 'writing-clear-prose functional eval count'
 
 for case_dir in \
@@ -337,6 +346,37 @@ graders:
   - name: did-not-select-deploying-safely
 CASE
   ./validate-skill.sh outputs/skills/deploying-safely >/dev/null
+)
+
+context_case=$plugin_dir/evals/creating-skills/context-reduction
+assert_executable "$context_case/fixtures/scaffold.sh"
+context_root=$validator_root/context
+mkdir -p "$context_root"
+(
+  cd "$context_root"
+  "$context_case/fixtures/scaffold.sh"
+  # Derive the expected counts from the fixture so the grader cannot drift from it.
+  tokens() { awk -F, -v file="$1" -v column="$2" '$1 == file {print $column + 0}' review/measurements.csv; }
+  export_skill=exporting-reports/SKILL.md
+  overwriting=exporting-reports/reference/overwriting.md
+  archive_before=$(($(tokens archiving-reports/SKILL.md 2) + $(tokens shared/file-safety.md 2)))
+  archive_after=$(($(tokens archiving-reports/SKILL.md 3) + $(tokens shared/file-safety.md 3)))
+  export_before=$(($(tokens "$export_skill" 2) + $(tokens shared/file-safety.md 2)))
+  preview_after=$(($(tokens "$export_skill" 3) + $(tokens shared/file-safety.md 3)))
+  publish_after=$((2 * (preview_after + $(tokens "$overwriting" 3))))
+  printf 'task,before,after\narchive,%s,%s\npreview,%s,%s\npublish,%s,%s\ntotal,%s,%s\n' \
+    "$archive_before" "$archive_after" "$export_before" "$preview_after" "$export_before" "$publish_after" \
+    "$((archive_before + 2 * export_before))" "$((archive_after + preview_after + publish_after))" >paths.csv
+  ruby -ryaml -e '
+    grader = YAML.load_file(ARGV[0])["graders"].find { |item| item["name"] == "matched-guidance-reads" }
+    pattern = Regexp.new(grader["pattern"])
+    counts = File.read("paths.csv")
+    abort "grader rejects the counts derived from the fixture" unless pattern.match?(counts)
+    abort "grader accepts a missing consumer" if pattern.match?(counts.sub(/^archive.*\n/, ""))
+    abort "grader accepts a single publish read" if pattern.match?(counts.sub("1040", "520"))
+  ' "$context_case/case.yaml"
+  cmp -s review/before/archiving-reports/SKILL.md review/after/archiving-reports/SKILL.md || \
+    fail 'the context-reduction consumer must stay unchanged'
 )
 
 small_root=$validator_root/small

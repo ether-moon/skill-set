@@ -67,7 +67,7 @@ Use disposable repositories, mock services, or scoped test accounts for stateful
 
 ## Campaign Execution
 
-Treat a full suite, repeated trials, cross-model evaluation, cross-environment portability check, or broad optimizer pass as a campaign. Run it only after an explicit request, a stated purpose, and a separate accepted preflight budget.
+Treat a full suite, repeated trials, cross-model evaluation or portability check beyond the standing allowance, or broad optimizer pass as a campaign. Run it only after an explicit request, a stated purpose, and a separate accepted preflight budget.
 
 Do not infer a campaign from successful deterministic validation, development smoke, or focused comparison. Do not reuse approval from any earlier stage.
 
