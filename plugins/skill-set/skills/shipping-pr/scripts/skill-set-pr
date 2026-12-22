@@ -18,8 +18,24 @@ LOCK_HELD=false
 LOCK_DIR=
 TEMP_STATE=
 TEMP_BODY=
+GH_ERROR_FILE=
+REMOTE_HEAD=
+REMOTE_HEAD_REPO=
+REMOTE_HEAD_BRANCH=
+REMOTE_PR_STATE=
+PR_VIEW_HEAD=
+PR_VIEW_HEAD_REPO=
+PR_VIEW_HEAD_BRANCH=
+PR_VIEW_BASE_BRANCH=
+PR_VIEW_URL=
+PR_VIEW_STATE=
+PR_VIEW_MERGEABLE=
+PR_VIEW_MERGE_STATE=
+PR_VIEW_ROLLUP=
+VALIDATED_BRANCHES=$'\n'
 
 cleanup() {
+  [[ -z $GH_ERROR_FILE ]] || rm -f -- "$GH_ERROR_FILE"
   [[ -z $TEMP_STATE ]] || rm -f -- "$TEMP_STATE"
   [[ -z $TEMP_BODY ]] || rm -f -- "$TEMP_BODY"
   if [[ $LOCK_HELD == true && -n $LOCK_DIR ]]; then
@@ -83,8 +99,14 @@ validate_nonnegative_integer() {
 }
 
 validate_branch() {
+  # One run checks the same few names repeatedly, so remember the valid ones. The
+  # list is newline-separated: a value with a newline must always go to Git.
+  if [[ $2 != *$'\n'* && $VALIDATED_BRANCHES == *$'\n'"$2"$'\n'* ]]; then
+    return 0
+  fi
   git check-ref-format --branch "$2" >/dev/null 2>&1 || \
     die invalid_branch "$1 is not a valid branch name." "Pass a short, valid Git branch name."
+  VALIDATED_BRANCHES+=$2$'\n'
 }
 
 validate_absolute_path() {
@@ -99,6 +121,8 @@ validate_workspace_mode() {
 }
 
 lowercase() {
+  # Most values are already lowercase; skip the tr process for them.
+  [[ $1 == *[[:upper:]]* ]] || { printf '%s' "$1"; return 0; }
   printf '%s' "$1" | tr '[:upper:]' '[:lower:]'
 }
 
@@ -355,30 +379,30 @@ emit_state() {
     '$state + {ok:true,command:$command,resumed:$resumed,dry_run:$dry_run}'
 }
 
-gh_json() {
-  local output error_file error_output
-  error_file=$(mktemp "${TMPDIR:-/tmp}/skill-set-pr-gh.XXXXXX" 2>/dev/null) || \
+# gh calls run one at a time, so they share one error file. Create it in the main
+# shell: a command substitution could not pass the path back for cleanup.
+prepare_gh_error_file() {
+  GH_ERROR_FILE=$(mktemp "${TMPDIR:-/tmp}/skill-set-pr-gh.XXXXXX" 2>/dev/null) || \
     die temporary_file_failed "Unable to create a temporary gh error file." "Check temporary-directory permissions and retry."
-  if ! output=$(gh "$@" 2>"$error_file"); then
-    error_output=$(<"$error_file")
-    rm -f -- "$error_file"
+}
+
+gh_json() {
+  local output error_output
+  if ! output=$(gh "$@" 2>"$GH_ERROR_FILE"); then
+    error_output=$(<"$GH_ERROR_FILE")
     die github_query_failed "GitHub query failed: ${error_output:-no diagnostic output}" \
       "Verify gh authentication, repository access, and the PR number."
   fi
-  rm -f -- "$error_file"
   printf '%s\n' "$output"
 }
 
 gh_optional_json_404() {
-  local output error_file error_output exit_code
-  error_file=$(mktemp "${TMPDIR:-/tmp}/skill-set-pr-gh.XXXXXX" 2>/dev/null) || \
-    die temporary_file_failed "Unable to create a temporary gh error file." "Check temporary-directory permissions and retry."
+  local output error_output exit_code
   set +e
-  output=$(gh "$@" 2>"$error_file")
+  output=$(gh "$@" 2>"$GH_ERROR_FILE")
   exit_code=$?
   set -e
-  error_output=$(<"$error_file")
-  rm -f -- "$error_file"
+  error_output=$(<"$GH_ERROR_FILE")
   if [[ $exit_code -eq 0 ]]; then
     OPTIONAL_JSON_FOUND=true
     OPTIONAL_JSON=$output
@@ -392,18 +416,15 @@ gh_optional_json_404() {
 }
 
 gh_checks_json() {
-  local output error_file error_output exit_code argument required=false
+  local output error_output exit_code argument required=false
   for argument in "$@"; do
     [[ $argument == --required ]] && required=true
   done
-  error_file=$(mktemp "${TMPDIR:-/tmp}/skill-set-pr-checks.XXXXXX" 2>/dev/null) || \
-    die temporary_file_failed "Unable to create a temporary gh checks error file." "Check temporary-directory permissions and retry."
   set +e
-  output=$(gh "$@" 2>"$error_file")
+  output=$(gh "$@" 2>"$GH_ERROR_FILE")
   exit_code=$?
   set -e
-  error_output=$(<"$error_file")
-  rm -f -- "$error_file"
+  error_output=$(<"$GH_ERROR_FILE")
   if [[ $exit_code -eq 1 && -z $output && \
     ( $error_output == no\ checks\ reported\ on\ the\ \'*\'\ branch || \
       ( $required == true && $error_output == no\ required\ checks\ reported\ on\ the\ \'*\'\ branch ) ) ]]; then
@@ -421,32 +442,69 @@ gh_checks_json() {
   printf '%s\n' "$output"
 }
 
+# Validate a gh pr view response and read its fields in one jq process. Sets the
+# PR_VIEW_* globals, using the same defaults for fields gh may omit.
+read_pr_view() {
+  local response=$1 message=$2 fields
+  fields=$(jq -er '
+    if type == "object" and
+      (.headRefOid | type == "string") and
+      (.headRefName | type == "string" and length > 0) and
+      (.headRepository | type == "object") and
+      (.headRepository.nameWithOwner | type == "string" and length > 0) and
+      (.baseRefName | type == "string" and length > 0) and
+      (.url | type == "string" and length > 0) and
+      ((.mergeable // "UNKNOWN") | type == "string") and
+      ((.mergeStateStatus // "UNKNOWN") | type == "string") and
+      ((.state // "OPEN") | type == "string")
+    then @sh "PR_VIEW_HEAD=\(.headRefOid)
+      PR_VIEW_HEAD_REPO=\(.headRepository.nameWithOwner)
+      PR_VIEW_HEAD_BRANCH=\(.headRefName)
+      PR_VIEW_BASE_BRANCH=\(.baseRefName)
+      PR_VIEW_URL=\(.url)
+      PR_VIEW_STATE=\(.state // "OPEN")
+      PR_VIEW_MERGEABLE=\(.mergeable // "UNKNOWN")
+      PR_VIEW_MERGE_STATE=\(.mergeStateStatus // "UNKNOWN")
+      PR_VIEW_ROLLUP=\(.statusCheckRollup // [] | tojson)"
+    else empty end
+  ' 2>/dev/null <<<"$response") || {
+    validate_json_response "gh pr view" "$response"
+    die invalid_github_response "$message" "Confirm that PR $PR exists."
+  }
+  eval "$fields"
+  validate_sha headRefOid "$PR_VIEW_HEAD"
+}
+
 read_remote_head() {
   local repo=$1
   local pr=$2
-  local response
+  local response fields remote_url
   response=$(gh_json pr view "$pr" --repo "$repo" \
     --json headRefOid,headRefName,headRepository,state,url)
-  validate_json_response "gh pr view" "$response"
-  jq -e '
-    type == "object" and
-    (.headRefOid | type == "string") and
-    (.headRefName | type == "string" and length > 0) and
-    (.headRepository | type == "object") and
-    (.headRepository.nameWithOwner | type == "string" and length > 0) and
-    (.url | type == "string" and length > 0) and
-    (.state | type == "string")
-  ' >/dev/null 2>&1 <<<"$response" || \
+  fields=$(jq -er '
+    if type == "object" and
+      (.headRefOid | type == "string") and
+      (.headRefName | type == "string" and length > 0) and
+      (.headRepository | type == "object") and
+      (.headRepository.nameWithOwner | type == "string" and length > 0) and
+      (.url | type == "string" and length > 0) and
+      (.state | type == "string")
+    then @sh "REMOTE_HEAD=\(.headRefOid)
+      REMOTE_HEAD_BRANCH=\(.headRefName)
+      REMOTE_HEAD_REPO=\(.headRepository.nameWithOwner)
+      REMOTE_PR_STATE=\(.state)
+      remote_url=\(.url)"
+    else empty end
+  ' 2>/dev/null <<<"$response") || {
+    validate_json_response "gh pr view" "$response"
     die invalid_github_response "gh pr view returned an invalid publication HEAD repository/ref shape." \
       "Confirm that the PR still exists and retry."
-  REMOTE_HEAD=$(jq -r .headRefOid <<<"$response")
-  REMOTE_HEAD_BRANCH=$(jq -r .headRefName <<<"$response")
-  REMOTE_HEAD_REPO=$(jq -r .headRepository.nameWithOwner <<<"$response")
-  REMOTE_PR_STATE=$(jq -r .state <<<"$response")
+  }
+  eval "$fields"
   validate_sha headRefOid "$REMOTE_HEAD"
   validate_branch headRefName "$REMOTE_HEAD_BRANCH"
   validate_repo "$REMOTE_HEAD_REPO"
-  parse_pr_host "$(jq -r .url <<<"$response")"
+  parse_pr_host "$remote_url"
   REMOTE_GITHUB_HOST=$PR_HOST
 }
 
@@ -630,7 +688,6 @@ command_init() {
 
   local recent_prs reviewers_active
   recent_prs=$(gh_json pr list --repo "$repo" --state merged --limit 10 --json reviews,comments)
-  validate_json_response "gh pr list" "$recent_prs"
   jq -e '
     type == "array" and all(.[];
       type == "object" and
@@ -639,8 +696,11 @@ command_init() {
       all(((.reviews // []) + (.comments // []))[];
         type == "object" and
         ((.author?.login? // .user?.login? // "") | type == "string")))
-  ' >/dev/null 2>&1 <<<"$recent_prs" || \
-    die invalid_github_response "gh pr list returned an invalid reviews/comments shape." "Update gh and retry."
+  ' >/dev/null 2>&1 <<<"$recent_prs" || {
+    validate_json_response "gh pr list" "$recent_prs"
+    die invalid_github_response "gh pr list returned an invalid reviews/comments shape." \
+      "Update gh and retry."
+  }
   reviewers_active=$(jq -c '
     def reviewer_provider:
       ascii_downcase
@@ -654,39 +714,24 @@ command_init() {
   ' <<<"$recent_prs" 2>/dev/null) || \
     die invalid_github_response "Unable to classify automated reviewer activity from gh pr list." "Update gh and retry."
 
-  local pr_json pr_state remote_head head_repo head_branch base_branch github_host pr_url
+  local pr_json pr_state remote_head head_repo head_branch base_branch github_host
   pr_json=$(gh_json pr view "$PR" --repo "$repo" \
     --json headRefOid,headRefName,headRepository,baseRefName,state,url)
-  validate_json_response "gh pr view" "$pr_json"
-  jq -e '
-    type == "object" and
-    (.headRefOid | type == "string") and
-    (.headRefName | type == "string" and length > 0) and
-    (.headRepository | type == "object") and
-    (.headRepository.nameWithOwner | type == "string" and length > 0) and
-    (.baseRefName | type == "string" and length > 0) and
-    (.url | type == "string" and length > 0) and
-    ((.state // "OPEN") | type == "string")
-  ' >/dev/null 2>&1 <<<"$pr_json" || \
-    die invalid_github_response "gh pr view returned an invalid head repository/ref shape." "Confirm that PR $PR exists."
-  remote_head=$(jq -er .headRefOid <<<"$pr_json" 2>/dev/null) || \
-    die invalid_github_response "PR data did not include headRefOid." "Confirm that PR $PR exists."
-  validate_sha headRefOid "$remote_head"
+  read_pr_view "$pr_json" "gh pr view returned an invalid head repository/ref shape."
+  remote_head=$PR_VIEW_HEAD
   if [[ -n $head_sha && $head_sha != "$remote_head" ]]; then
     die head_changed "PR HEAD changed before initialization." "Reload the PR and initialize with $remote_head."
   fi
   head_sha=$remote_head
-  validate_sha headRefOid "$head_sha"
-  head_repo=$(jq -r .headRepository.nameWithOwner <<<"$pr_json")
-  head_branch=$(jq -r .headRefName <<<"$pr_json")
-  base_branch=$(jq -r .baseRefName <<<"$pr_json")
-  pr_url=$(jq -r .url <<<"$pr_json")
+  head_repo=$PR_VIEW_HEAD_REPO
+  head_branch=$PR_VIEW_HEAD_BRANCH
+  base_branch=$PR_VIEW_BASE_BRANCH
   validate_repo "$head_repo"
   validate_branch headRefName "$head_branch"
   validate_branch baseRefName "$base_branch"
-  parse_pr_host "$pr_url"
+  parse_pr_host "$PR_VIEW_URL"
   github_host=$PR_HOST
-  pr_state=$(jq -r '.state // "OPEN"' <<<"$pr_json")
+  pr_state=$PR_VIEW_STATE
   local initial_status=polling
   [[ $pr_state == CLOSED || $pr_state == MERGED ]] && initial_status=closed
 
@@ -722,13 +767,12 @@ command_init() {
 collect_required_contexts() {
   local repo=$1
   local base_branch=$2
-  local encoded_branch page=1 response count
+  local encoded_branch page=1 response count fields
   encoded_branch=$(jq -rn --arg branch "$base_branch" '$branch | @uri')
   REQUIRED_CONTEXTS='[]'
 
   while [[ $page -le 1000 ]]; do
     response=$(gh_json api "repos/$repo/rules/branches/$encoded_branch?per_page=100&page=$page")
-    validate_json_response "branch rules API" "$response"
     jq -e '
       type == "array" and all(.[];
         type == "object" and
@@ -741,16 +785,20 @@ collect_required_contexts() {
             (.context | type == "string" and length > 0) and
             ((.integration_id == null) or (.integration_id | type == "number")))
         else true end))
-    ' >/dev/null 2>&1 <<<"$response" || \
+    ' >/dev/null 2>&1 <<<"$response" || {
+      validate_json_response "branch rules API" "$response"
       die invalid_github_response "Branch rules returned an invalid required-status-check shape." \
         "Verify GitHub API access and retry."
-    REQUIRED_CONTEXTS=$(jq -cn --argjson existing "$REQUIRED_CONTEXTS" --argjson rules "$response" '
-      [$existing[],
-       $rules[]? | select(.type == "required_status_checks")
-         | .parameters.required_status_checks[]?.context]
+    }
+    fields=$(jq -r --argjson existing "$REQUIRED_CONTEXTS" '
+      . as $rules
+      | [$existing[],
+         $rules[]? | select(.type == "required_status_checks")
+           | .parameters.required_status_checks[]?.context]
       | unique | sort
-    ')
-    count=$(jq 'length' <<<"$response")
+      | @sh "REQUIRED_CONTEXTS=\(tojson) count=\($rules | length)"
+    ' <<<"$response")
+    eval "$fields"
     [[ $count -eq 100 ]] || break
     page=$((page + 1))
   done
@@ -761,7 +809,6 @@ collect_required_contexts() {
   gh_optional_json_404 api \
     "repos/$repo/branches/$encoded_branch/protection/required_status_checks"
   if [[ $OPTIONAL_JSON_FOUND == true ]]; then
-    validate_json_response "status-check protection API" "$OPTIONAL_JSON"
     jq -e '
       type == "object" and
       ((.contexts // []) | type == "array") and
@@ -771,9 +818,11 @@ collect_required_contexts() {
         type == "object" and
         (.context | type == "string" and length > 0) and
         ((.app_id == null) or (.app_id | type == "number")))
-    ' >/dev/null 2>&1 <<<"$OPTIONAL_JSON" || \
+    ' >/dev/null 2>&1 <<<"$OPTIONAL_JSON" || {
+      validate_json_response "status-check protection API" "$OPTIONAL_JSON"
       die invalid_github_response "Status-check protection returned an invalid context shape." \
         "Verify GitHub API access and retry."
+    }
     REQUIRED_CONTEXTS=$(jq -cn --argjson existing "$REQUIRED_CONTEXTS" \
       --argjson protection "$OPTIONAL_JSON" '
       [$existing[],
@@ -791,11 +840,12 @@ collect_threads() {
   local name=${repo#*/}
   local cursor=
   local pages=0
-  local response
+  local response fields has_next
   # GraphQL variables must remain literal for gh to bind them.
   # shellcheck disable=SC2016
   local query='query($owner:String!,$repo:String!,$number:Int!,$cursor:String){repository(owner:$owner,name:$repo){pullRequest(number:$number){reviewThreads(first:100,after:$cursor){nodes{id isResolved isOutdated comments(last:1){nodes{id author{login} body path line}}}pageInfo{hasNextPage endCursor}}}}}'
   THREAD_DETAILS='[]'
+  THREAD_COUNT=0
 
   while :; do
     pages=$((pages + 1))
@@ -808,7 +858,6 @@ collect_threads() {
       response=$(gh_json api graphql -f query="$query" -F owner="$owner" -F repo="$name" \
         -F number="$pr")
     fi
-    validate_json_response "reviewThreads GraphQL" "$response"
     jq -e '
       (.data.repository.pullRequest.reviewThreads | type == "object") and
       (.data.repository.pullRequest.reviewThreads.nodes | type == "array") and
@@ -830,10 +879,12 @@ collect_threads() {
       (.data.repository.pullRequest.reviewThreads.pageInfo.hasNextPage | type == "boolean") and
       ((.data.repository.pullRequest.reviewThreads.pageInfo.endCursor == null) or
        (.data.repository.pullRequest.reviewThreads.pageInfo.endCursor | type == "string"))
-    ' >/dev/null 2>&1 <<<"$response" || \
+    ' >/dev/null 2>&1 <<<"$response" || {
+      validate_json_response "reviewThreads GraphQL" "$response"
       die invalid_github_response "GraphQL reviewThreads returned an invalid nested shape." \
         "Verify GitHub permissions, update gh, and retry."
-    THREAD_DETAILS=$(jq -c --argjson existing "$THREAD_DETAILS" '
+    }
+    fields=$(jq -r --argjson existing "$THREAD_DETAILS" '
       def non_actionable_body:
         . as $raw
         | ($raw | ascii_downcase | gsub("[[:punct:]]"; " ")
@@ -845,7 +896,8 @@ collect_threads() {
               "ship it","summary","review summary","code review summary","walkthrough"]
             | index($normalized)) != null)
           or ((["👍","✅","🎉"] | index($trimmed)) != null);
-      $existing + [.data.repository.pullRequest.reviewThreads.nodes[]?
+      .data.repository.pullRequest.reviewThreads.pageInfo as $page
+      | $existing + [.data.repository.pullRequest.reviewThreads.nodes[]?
         | select(.isResolved != true and .isOutdated != true)
         | select(((.comments.nodes // []) | length) > 0)
         | (.comments.nodes[-1].body // "") as $latest_body
@@ -856,15 +908,14 @@ collect_threads() {
             body:(.comments.nodes[-1].body // ""),path:(.comments.nodes[-1].path // ""),
             line:(.comments.nodes[-1].line // 0)}}]
       | sort_by(.id)
+      | @sh "THREAD_DETAILS=\(tojson) THREAD_COUNT=\(length)
+          has_next=\($page.hasNextPage) cursor=\($page.endCursor // "")"
     ' <<<"$response" 2>/dev/null) || \
       die invalid_github_response "Unable to normalize GraphQL review threads." \
         "Inspect the GraphQL response shape and retry."
-    local has_next
-    has_next=$(jq -r '.data.repository.pullRequest.reviewThreads.pageInfo.hasNextPage' \
-      <<<"$response" 2>/dev/null) || \
-      die invalid_github_response "Unable to read reviewThreads pagination metadata." "Retry the snapshot."
+    eval "$fields"
     [[ $has_next == true ]] || break
-    cursor=$(jq -er '.data.repository.pullRequest.reviewThreads.pageInfo.endCursor' <<<"$response") || \
+    [[ -n $cursor ]] || \
       die invalid_github_response "reviewThreads indicated another page without an end cursor." \
         "Retry after GitHub finishes computing review data."
   done
@@ -876,13 +927,12 @@ collect_review_bodies() {
   local pr=$2
   local head_sha=$3
   local reviewed_keys=$4
+  local published_hashes=$5
   local owner=${repo%%/*}
   local name=${repo#*/}
   local cursor=
   local pages=0
-  local response connection source node body_hash ignored_ids
-  local published_hashes
-  published_hashes=$(jq -c '(.published_comment_hashes // [])' <<<"$STATE")
+  local response connection source node body_hash ignored_ids fields has_next
   # GraphQL variables must remain literal for gh to bind them.
   # shellcheck disable=SC2016
   local reviews_query='query($owner:String!,$repo:String!,$number:Int!,$cursor:String){repository(owner:$owner,name:$repo){pullRequest(number:$number){reviews(first:100,after:$cursor){nodes{id state body submittedAt updatedAt commit{oid} author{login}}pageInfo{hasNextPage endCursor}}}}}'
@@ -890,6 +940,7 @@ collect_review_bodies() {
   local comments_query='query($owner:String!,$repo:String!,$number:Int!,$cursor:String){repository(owner:$owner,name:$repo){pullRequest(number:$number){comments(first:100,after:$cursor){nodes{id body createdAt updatedAt author{login}}pageInfo{hasNextPage endCursor}}}}}'
   local query
   REVIEW_BODY_DETAILS='[]'
+  REVIEW_BODY_COUNT=0
   for connection in reviews comments; do
     cursor=
     source=review
@@ -907,7 +958,6 @@ collect_review_bodies() {
         response=$(gh_json api graphql -f query="$query" -F owner="$owner" -F repo="$name" \
           -F number="$pr")
       fi
-      validate_json_response "reviews GraphQL" "$response"
       jq -e --arg connection "$connection" '
         (.data.repository.pullRequest[$connection] | type == "object") and
         (.data.repository.pullRequest[$connection].nodes | type == "array") and
@@ -925,9 +975,11 @@ collect_review_bodies() {
         (.data.repository.pullRequest[$connection].pageInfo.hasNextPage | type == "boolean") and
         ((.data.repository.pullRequest[$connection].pageInfo.endCursor == null) or
          (.data.repository.pullRequest[$connection].pageInfo.endCursor | type == "string"))
-      ' >/dev/null 2>&1 <<<"$response" || \
+      ' >/dev/null 2>&1 <<<"$response" || {
+        validate_json_response "reviews GraphQL" "$response"
         die invalid_github_response "GraphQL reviews returned an invalid nested shape." \
           "Verify GitHub permissions, update gh, and retry."
+      }
       ignored_ids='[]'
       if [[ $connection == comments && $published_hashes != '[]' ]]; then
         while IFS= read -r node; do
@@ -937,7 +989,7 @@ collect_review_bodies() {
           fi
         done < <(jq -c '.data.repository.pullRequest.comments.nodes[]' <<<"$response")
       fi
-      REVIEW_BODY_DETAILS=$(jq -c --argjson existing "$REVIEW_BODY_DETAILS" \
+      fields=$(jq -r --argjson existing "$REVIEW_BODY_DETAILS" \
         --argjson reviewed "$reviewed_keys" --arg head "$head_sha" \
         --arg connection "$connection" --arg source "$source" --argjson ignored "$ignored_ids" '
         def non_actionable_body:
@@ -951,7 +1003,8 @@ collect_review_bodies() {
                 "ship it","summary","review summary","code review summary","walkthrough"]
               | index($normalized)) != null)
             or ((["👍","✅","🎉"] | index($trimmed)) != null);
-        $existing + [.data.repository.pullRequest[$connection].nodes[]?
+        .data.repository.pullRequest[$connection].pageInfo as $page
+        | $existing + [.data.repository.pullRequest[$connection].nodes[]?
           | .id as $id | select(($ignored | index($id)) == null)
           | select($source == "issue_comment" or (.commit.oid // "") == $head)
           | select((.state // "") != "DISMISSED" and (.state // "") != "PENDING")
@@ -964,15 +1017,14 @@ collect_review_bodies() {
               submitted_at:(.submittedAt // .createdAt // ""),updated_at:.updatedAt,
               commit_oid:(.commit.oid // "")}]
         | sort_by(.key)
+        | @sh "REVIEW_BODY_DETAILS=\(tojson) REVIEW_BODY_COUNT=\(length)
+            has_next=\($page.hasNextPage) cursor=\($page.endCursor // "")"
       ' <<<"$response" 2>/dev/null) || \
         die invalid_github_response "Unable to normalize GraphQL review bodies." \
           "Inspect the GraphQL response shape and retry."
-      local has_next
-      has_next=$(jq -r --arg connection "$connection" '.data.repository.pullRequest[$connection].pageInfo.hasNextPage' \
-        <<<"$response" 2>/dev/null) || \
-        die invalid_github_response "Unable to read review pagination metadata." "Retry the snapshot."
+      eval "$fields"
       [[ $has_next == true ]] || break
-      cursor=$(jq -er --arg connection "$connection" '.data.repository.pullRequest[$connection].pageInfo.endCursor' <<<"$response") || \
+      [[ -n $cursor ]] || \
         die invalid_github_response "Reviews indicated another page without an end cursor." \
           "Retry after GitHub finishes computing review data."
     done
@@ -983,21 +1035,22 @@ collect_review_bodies() {
 collect_pr_reactions() {
   local repo=$1
   local pr=$2
-  local page=1 response count
+  local page=1 response count fields
   REVIEW_REACTIONS='[]'
   while [[ $page -le 1000 ]]; do
     response=$(gh_json api "repos/$repo/issues/$pr/reactions?per_page=100&page=$page")
-    validate_json_response "issue reactions API" "$response"
     jq -e '
       type == "array" and all(.[];
         type == "object" and ((.content // "") | type == "string") and
         ((.user?.login? // "") | type == "string"))
-    ' >/dev/null 2>&1 <<<"$response" || \
+    ' >/dev/null 2>&1 <<<"$response" || {
+      validate_json_response "issue reactions API" "$response"
       die invalid_github_response "Issue reactions API returned an invalid nested shape." \
         "Verify GitHub API access before retrying the review snapshot."
-    REVIEW_REACTIONS=$(jq -cn --argjson existing "$REVIEW_REACTIONS" --argjson page "$response" \
-      '$existing + $page')
-    count=$(jq 'length' <<<"$response")
+    }
+    fields=$(jq -r --argjson existing "$REVIEW_REACTIONS" \
+      '@sh "REVIEW_REACTIONS=\($existing + . | tojson) count=\(length)"' <<<"$response")
+    eval "$fields"
     [[ $count -eq 100 ]] || return 0
     page=$((page + 1))
   done
@@ -1005,26 +1058,28 @@ collect_pr_reactions() {
     "Inspect the PR reactions before retrying the review snapshot."
 }
 
+# Prints {active, states} for the automated reviewers.
 collect_reviewer_states() {
   local repo=$1
   local pr=$2
   local head_sha=$3
   local active_reviewers=$4
   local cycle=$5
-  local status_json check_runs_json activity_json summary
+  local status_json check_runs_json activity_json
   status_json=$(gh_json api "repos/$repo/commits/$head_sha/status")
-  validate_json_response "commit status API" "$status_json"
   jq -e '
     (.statuses | type == "array") and
     all(.statuses[];
       type == "object" and
       ((.context // "") | type == "string") and
       ((.state // "pending") | type == "string"))
-  ' >/dev/null 2>&1 <<<"$status_json" || \
-    die invalid_github_response "Commit status response returned an invalid statuses shape." "Verify GitHub API access and retry."
+  ' >/dev/null 2>&1 <<<"$status_json" || {
+    validate_json_response "commit status API" "$status_json"
+    die invalid_github_response "Commit status response returned an invalid statuses shape." \
+      "Verify GitHub API access and retry."
+  }
 
   check_runs_json=$(gh_json api "repos/$repo/commits/$head_sha/check-runs?per_page=100")
-  validate_json_response "check-runs API" "$check_runs_json"
   jq -e '
     (.check_runs | type == "array") and
     all(.check_runs[];
@@ -1035,11 +1090,13 @@ collect_reviewer_states() {
       ((.app // {}) | type == "object") and
       ((.app.slug // "") | type == "string") and
       ((.app.name // "") | type == "string"))
-  ' >/dev/null 2>&1 <<<"$check_runs_json" || \
-    die invalid_github_response "Check-runs response returned an invalid nested shape." "Verify GitHub API access and retry."
+  ' >/dev/null 2>&1 <<<"$check_runs_json" || {
+    validate_json_response "check-runs API" "$check_runs_json"
+    die invalid_github_response "Check-runs response returned an invalid nested shape." \
+      "Verify GitHub API access and retry."
+  }
 
   activity_json=$(gh_json pr view "$pr" --repo "$repo" --json reviews,comments)
-  validate_json_response "gh pr view reviews/comments" "$activity_json"
   jq -e '
     type == "object" and
     ((.reviews // []) | type == "array") and
@@ -1048,11 +1105,14 @@ collect_reviewer_states() {
       type == "object" and ((.author?.login? // .user?.login? // "") | type == "string")) and
     all((.reviews // [])[];
       ((.commit? // {}) | type == "object") and ((.commit?.oid? // "") | type == "string"))
-  ' >/dev/null 2>&1 <<<"$activity_json" || \
-    die invalid_github_response "PR review activity returned an invalid nested shape." "Update gh and retry."
+  ' >/dev/null 2>&1 <<<"$activity_json" || {
+    validate_json_response "gh pr view reviews/comments" "$activity_json"
+    die invalid_github_response "PR review activity returned an invalid nested shape." \
+      "Update gh and retry."
+  }
   collect_pr_reactions "$repo" "$pr"
 
-  summary=$(jq -cn --argjson statuses "$status_json" --argjson runs "$check_runs_json" \
+  jq -cn --argjson statuses "$status_json" --argjson runs "$check_runs_json" \
     --argjson activity "$activity_json" --argjson reactions "$REVIEW_REACTIONS" \
     --argjson configured "$active_reviewers" --argjson cycle "$cycle" --arg head "$head_sha" '
     def reviewer_provider:
@@ -1117,10 +1177,8 @@ collect_reviewer_states() {
             else $codex_signal end)
         }
       }
-  ' 2>/dev/null) || \
+  ' 2>/dev/null || \
     die invalid_github_response "Unable to normalize automated reviewer state." "Inspect the GitHub API responses and retry."
-  REVIEWERS_ACTIVE=$(jq -c .active <<<"$summary")
-  REVIEWER_STATES=$(jq -c .states <<<"$summary")
 }
 
 collect_optional_reviewer_telemetry() {
@@ -1129,7 +1187,7 @@ collect_optional_reviewer_telemetry() {
   local head_sha=$3
   local active_reviewers=$4
   local cycle=$5
-  local telemetry
+  local telemetry fields
 
   REVIEWER_TELEMETRY_AVAILABLE=false
   REVIEWERS_ACTIVE=$active_reviewers
@@ -1138,15 +1196,14 @@ collect_optional_reviewer_telemetry() {
   if telemetry=$(
     trap - EXIT HUP INT TERM
     collect_reviewer_states "$repo" "$pr" "$head_sha" "$active_reviewers" "$cycle" 2>/dev/null
-    jq -cn --argjson active "$REVIEWERS_ACTIVE" --argjson states "$REVIEWER_STATES" \
-      '{active:$active,states:$states}'
-  ) && jq -e '
-    (.active | type == "array") and
-    (.states | type == "object") and
-    all([.states.claude,.states.coderabbit,.states.codex][]; type == "string")
-  ' >/dev/null 2>&1 <<<"$telemetry"; then
-    REVIEWERS_ACTIVE=$(jq -c .active <<<"$telemetry")
-    REVIEWER_STATES=$(jq -c .states <<<"$telemetry")
+  ) && fields=$(jq -er '
+    if (.active | type == "array") and
+      (.states | type == "object") and
+      all([.states.claude,.states.coderabbit,.states.codex][]; type == "string")
+    then @sh "REVIEWERS_ACTIVE=\(.active | tojson) REVIEWER_STATES=\(.states | tojson)"
+    else empty end
+  ' 2>/dev/null <<<"$telemetry"); then
+    eval "$fields"
     REVIEWER_TELEMETRY_AVAILABLE=true
   fi
 }
@@ -1211,68 +1268,61 @@ command_snapshot() {
   [[ $dry_run == true ]] || acquire_lock
   read_state
 
-  local current_run current_status
-  current_run=$(jq -r .run_id <<<"$STATE")
-  current_status=$(jq -r .status <<<"$STATE")
+  local fields current_run current_status repo prior_head prior_head_repo prior_head_branch
+  local prior_base_branch prior_host required_only reviewers_active cycle reviewed_review_keys
+  local published_hashes prior_checks_observed prior_deadlines review_registration_epoch
+  local prior_resolver_attempt ci_timeout review_timeout review_keys_for_head
+  fields=$(jq -r '@sh "current_run=\(.run_id)
+    current_status=\(.status)
+    repo=\(.repo)
+    prior_head=\(.head_sha)
+    prior_head_repo=\(.head_repo)
+    prior_head_branch=\(.head_branch)
+    prior_base_branch=\(.base_branch // "")
+    prior_host=\(.github_host)
+    required_only=\(.options.required_only)
+    reviewers_active=\(.reviewers.active | tojson)
+    cycle=\(.cycle)
+    reviewed_review_keys=\(.reviewed_review_keys // [] | tojson)
+    published_hashes=\(.published_comment_hashes // [] | tojson)
+    prior_checks_observed=\(.checks_observed)
+    prior_deadlines=\(.deadlines | tojson)
+    review_registration_epoch=\(.deadlines.registration_epoch)
+    prior_resolver_attempt=\(.resolver_attempt | tojson)
+    ci_timeout=\(.options.ci_timeout_seconds)
+    review_timeout=\(.options.review_timeout_seconds)"' <<<"$STATE")
+  eval "$fields"
   [[ $current_run == "$expected_run_id" ]] || \
     die stale_run "run_id changed before the snapshot." "Reload state and resume the active run."
   [[ $current_status == polling ]] || \
     die invalid_snapshot_state "Snapshots are allowed only from polling, not $current_status." \
       "Handle $current_status with the state transition workflow before polling again."
 
-  local repo prior_head prior_head_repo prior_head_branch prior_base_branch prior_host required_only reviewers_active cycle
-  local reviewed_review_keys review_keys_for_head
-  repo=$(jq -r .repo <<<"$STATE")
-  prior_head=$(jq -r .head_sha <<<"$STATE")
-  prior_head_repo=$(jq -r .head_repo <<<"$STATE")
-  prior_head_branch=$(jq -r .head_branch <<<"$STATE")
-  prior_base_branch=$(jq -r '.base_branch // ""' <<<"$STATE")
-  prior_host=$(jq -r .github_host <<<"$STATE")
   validate_repo "$repo"
   validate_repo "$prior_head_repo"
   validate_branch state.head_branch "$prior_head_branch"
   [[ -z $prior_base_branch ]] || validate_branch state.base_branch "$prior_base_branch"
   validate_sha state.head_sha "$prior_head"
-  required_only=$(jq -r '
-    if .options.required_only == null then true else .options.required_only end
-  ' <<<"$STATE")
-  reviewers_active=$(jq -c '.reviewers.active // []' <<<"$STATE")
-  reviewed_review_keys=$(jq -c '.reviewed_review_keys // []' <<<"$STATE")
-  cycle=$(jq -r '.cycle // 0' <<<"$STATE")
 
-  local before_json start_head start_head_repo start_head_branch start_base_branch start_host pr_state mergeable merge_state
+  local before_json start_head start_head_repo start_head_branch start_base_branch start_host pr_state mergeable merge_state status_rollup
   before_json=$(gh_json pr view "$PR" --repo "$repo" \
     --json headRefOid,headRefName,headRepository,baseRefName,mergeable,mergeStateStatus,state,url,statusCheckRollup)
-  validate_json_response "gh pr view" "$before_json"
-  jq -e '
-    type == "object" and
-    (.headRefOid | type == "string") and
-    (.headRefName | type == "string" and length > 0) and
-    (.headRepository | type == "object") and
-    (.headRepository.nameWithOwner | type == "string" and length > 0) and
-    (.baseRefName | type == "string" and length > 0) and
-    (.url | type == "string" and length > 0) and
-    ((.mergeable // "UNKNOWN") | type == "string") and
-    ((.mergeStateStatus // "UNKNOWN") | type == "string") and
-    ((.state // "OPEN") | type == "string")
-  ' >/dev/null 2>&1 <<<"$before_json" || \
-    die invalid_github_response "gh pr view returned an invalid snapshot shape." "Confirm that PR $PR exists."
-  start_head=$(jq -er .headRefOid <<<"$before_json" 2>/dev/null) || \
-    die invalid_github_response "PR data did not include headRefOid." "Confirm the PR still exists."
-  validate_sha headRefOid "$start_head"
-  start_head_repo=$(jq -r .headRepository.nameWithOwner <<<"$before_json")
-  start_head_branch=$(jq -r .headRefName <<<"$before_json")
-  start_base_branch=$(jq -r .baseRefName <<<"$before_json")
+  read_pr_view "$before_json" "gh pr view returned an invalid snapshot shape."
+  start_head=$PR_VIEW_HEAD
+  start_head_repo=$PR_VIEW_HEAD_REPO
+  start_head_branch=$PR_VIEW_HEAD_BRANCH
+  start_base_branch=$PR_VIEW_BASE_BRANCH
   validate_repo "$start_head_repo"
   validate_branch headRefName "$start_head_branch"
   validate_branch baseRefName "$start_base_branch"
-  parse_pr_host "$(jq -r .url <<<"$before_json")"
+  parse_pr_host "$PR_VIEW_URL"
   start_host=$PR_HOST
-  pr_state=$(jq -r '.state // "OPEN"' <<<"$before_json")
-  mergeable=$(jq -r '.mergeable // "UNKNOWN"' <<<"$before_json")
-  merge_state=$(jq -r '.mergeStateStatus // "UNKNOWN"' <<<"$before_json")
+  pr_state=$PR_VIEW_STATE
+  mergeable=$PR_VIEW_MERGEABLE
+  merge_state=$PR_VIEW_MERGE_STATE
+  status_rollup=$PR_VIEW_ROLLUP
 
-  local checks_json all_checks_json required_checks_json required_contexts missing_required required_summary
+  local checks_json all_checks_json required_checks_json required_contexts required_summary
   collect_required_contexts "$repo" "$start_base_branch"
   required_contexts=$REQUIRED_CONTEXTS
   all_checks_json=$(gh_checks_json pr checks "$PR" --repo "$repo" \
@@ -1324,26 +1374,23 @@ command_snapshot() {
         | select(($identities | index([$identity])) == null)]
     ')
   fi
-  checks_json=$(jq -cn --argjson checks "$checks_json" --argjson missing "$missing_unfinished" '$checks + $missing')
-  missing_required=$(jq -cn --argjson required "$required_contexts" \
-    --argjson observed "$required_checks_json" '
-    ($observed | map(.name // "") | unique) as $observed_names
-    | [$required[] as $context
-       | select(($observed_names | index($context)) == null)
-       | $context]
-  ')
+  if [[ $missing_unfinished != '[]' ]]; then
+    checks_json=$(jq -cn --argjson checks "$checks_json" --argjson missing "$missing_unfinished" '$checks + $missing')
+  fi
   required_summary=$(jq -cn --argjson configured "$required_contexts" \
-    --argjson observed "$required_checks_json" --argjson missing "$missing_required" '
+    --argjson observed "$required_checks_json" '
     ($observed | map(.name // "") | unique) as $observed_names
     | {configured:$configured,
        observed:[$configured[] as $context
          | select(($observed_names | index($context)) != null)
          | $context],
-       missing:$missing}
+       missing:[$configured[] as $context
+         | select(($observed_names | index($context)) == null)
+         | $context]}
   ')
-  local check_details check_counts check_total
-  check_details=$(jq -cn --argjson checks "$checks_json" --argjson missing "$missing_required" \
-    --argjson rollup "$(jq -c '.statusCheckRollup // []' <<<"$before_json")" '
+  local check_details check_counts check_total fail_count cancel_count pending_count
+  check_details=$(jq -cn --argjson checks "$checks_json" --argjson required "$required_summary" \
+    --argjson rollup "$status_rollup" '
     ([ $checks[]? as $check
       | (($check.bucket // "pending") | ascii_downcase) as $bucket
       | {name:($check.name // ""),workflow:($check.workflow // ""),link:($check.link // ""),
@@ -1361,33 +1408,32 @@ command_snapshot() {
               (any($rollup[]?; .__typename == "CheckRun" and
                 .name == $check.name and .detailsUrl == $check.link) | not))
           then {status_context:true} else {} end) ]
-      + [$missing[] | {name:.,workflow:"",link:"",state:"MISSING",bucket:"pending",required_context_missing:true}])
+      + [$required.missing[] | {name:.,workflow:"",link:"",state:"MISSING",bucket:"pending",required_context_missing:true}])
     | sort_by(.workflow,.name,.link,.bucket,.state)
   ' 2>/dev/null) || \
     die invalid_github_response "Unable to normalize gh pr checks data." "Inspect the check response and retry."
-  check_counts=$(jq -c '
-    reduce .[]? as $check ({pass:0,skipping:0,fail:0,cancel:0,pending:0};
+  fields=$(jq -r --argjson observed "$all_checks_json" '
+    . as $selected
+    | reduce .[]? as $check ({pass:0,skipping:0,fail:0,cancel:0,pending:0};
       .[$check.bucket] += 1)
+    | @sh "check_counts=\(tojson)
+        fail_count=\(.fail) cancel_count=\(.cancel) pending_count=\(.pending)
+        check_total=\([$selected,$observed] | map(length) | max)"
   ' <<<"$check_details" 2>/dev/null) || \
     die invalid_github_response "Unable to count normalized check buckets." "Retry the snapshot."
-  check_total=$(jq -n --argjson selected "$check_details" --argjson observed "$all_checks_json" '[$selected,$observed] | map(length) | max')
+  eval "$fields"
 
   collect_threads "$repo" "$PR"
   local unresolved_count
-  unresolved_count=$(jq 'length' <<<"$THREAD_DETAILS")
+  unresolved_count=$THREAD_COUNT
 
   REVIEW_BODY_DETAILS='[]'
+  REVIEW_BODY_COUNT=0
   REVIEW_BODY_PAGES=0
-  local review_sweep_ready=true prior_checks_observed review_now review_registration_epoch
+  local review_sweep_ready=true review_now
   local review_registration_pending=false review_checks_missing=false
   [[ $missing_unfinished == '[]' ]] || review_checks_missing=true
-  local review_fail_count review_cancel_count review_pending_count
-  prior_checks_observed=$(jq -r .checks_observed <<<"$STATE")
   review_now=$(now_epoch)
-  review_registration_epoch=$(jq -r .deadlines.registration_epoch <<<"$STATE")
-  review_fail_count=$(jq -r .fail <<<"$check_counts")
-  review_cancel_count=$(jq -r .cancel <<<"$check_counts")
-  review_pending_count=$(jq -r .pending <<<"$check_counts")
   if [[ $check_total -eq 0 ]]; then
     if [[ $prior_checks_observed == true ]]; then
       review_checks_missing=true
@@ -1396,8 +1442,8 @@ command_snapshot() {
     fi
   fi
   if [[ $mergeable == CONFLICTING || $mergeable == UNKNOWN || $merge_state == DIRTY || \
-    $merge_state == UNKNOWN || $review_fail_count -gt 0 || $review_cancel_count -gt 0 || \
-    $review_pending_count -gt 0 || $unresolved_count -gt 0 || \
+    $merge_state == UNKNOWN || $fail_count -gt 0 || $cancel_count -gt 0 || \
+    $pending_count -gt 0 || $unresolved_count -gt 0 || \
     $review_registration_pending == true || $review_checks_missing == true ]]; then
     review_sweep_ready=false
   fi
@@ -1408,17 +1454,18 @@ command_snapshot() {
       $prior_head_branch != "$start_head_branch" || $prior_host != "$start_host" ]]; then
       review_keys_for_head='[]'
     fi
-    collect_review_bodies "$repo" "$PR" "$start_head" "$review_keys_for_head"
+    collect_review_bodies "$repo" "$PR" "$start_head" "$review_keys_for_head" \
+      "$published_hashes"
   fi
   local unreviewed_review_count
-  unreviewed_review_count=$(jq 'length' <<<"$REVIEW_BODY_DETAILS")
+  unreviewed_review_count=$REVIEW_BODY_COUNT
 
   collect_optional_reviewer_telemetry "$repo" "$PR" "$start_head" "$reviewers_active" "$cycle"
   reviewers_active=$REVIEWERS_ACTIVE
   local reviewer_required reviewer_states reviewer_telemetry_available coderabbit_state
   reviewer_telemetry_available=$REVIEWER_TELEMETRY_AVAILABLE
   reviewer_required='{"claude":false,"coderabbit":false,"codex":false}'
-  reviewer_states=$(jq -cn --argjson active "$reviewers_active" --argjson required "$reviewer_required" \
+  fields=$(jq -rn --argjson active "$reviewers_active" --argjson required "$reviewer_required" \
     --argjson states "$REVIEWER_STATES" '
     def normalized($provider):
       if ($active | index($provider)) == null then "inactive"
@@ -1426,47 +1473,33 @@ command_snapshot() {
       elif $states[$provider] == "absent" then "not_expected"
       else $states[$provider] end;
     {claude:normalized("claude"),coderabbit:normalized("coderabbit"),codex:normalized("codex")}
+    | @sh "reviewer_states=\(tojson) coderabbit_state=\(.coderabbit)"
   ')
-  coderabbit_state=$(jq -r .coderabbit <<<"$reviewer_states")
+  eval "$fields"
 
   local after_json end_head end_head_repo end_head_branch end_base_branch end_host after_pr_state
   local end_mergeable end_merge_state
   after_json=$(gh_json pr view "$PR" --repo "$repo" \
     --json headRefOid,headRefName,headRepository,baseRefName,mergeable,mergeStateStatus,state,url)
-  validate_json_response "gh pr view" "$after_json"
-  jq -e '
-    type == "object" and
-    (.headRefOid | type == "string") and
-    (.headRefName | type == "string" and length > 0) and
-    (.headRepository | type == "object") and
-    (.headRepository.nameWithOwner | type == "string" and length > 0) and
-    (.baseRefName | type == "string" and length > 0) and
-    (.url | type == "string" and length > 0) and
-    ((.mergeable // "UNKNOWN") | type == "string") and
-    ((.mergeStateStatus // "UNKNOWN") | type == "string") and
-    ((.state // "OPEN") | type == "string")
-  ' >/dev/null 2>&1 <<<"$after_json" || \
-    die invalid_github_response "Final gh pr view returned an invalid HEAD/state shape." "Confirm that PR $PR exists."
-  end_head=$(jq -er .headRefOid <<<"$after_json" 2>/dev/null) || \
-    die invalid_github_response "Final PR data did not include headRefOid." "Retry the snapshot."
-  validate_sha headRefOid "$end_head"
-  end_head_repo=$(jq -r .headRepository.nameWithOwner <<<"$after_json")
-  end_head_branch=$(jq -r .headRefName <<<"$after_json")
-  end_base_branch=$(jq -r .baseRefName <<<"$after_json")
+  read_pr_view "$after_json" "Final gh pr view returned an invalid HEAD/state shape."
+  end_head=$PR_VIEW_HEAD
+  end_head_repo=$PR_VIEW_HEAD_REPO
+  end_head_branch=$PR_VIEW_HEAD_BRANCH
+  end_base_branch=$PR_VIEW_BASE_BRANCH
   validate_repo "$end_head_repo"
   validate_branch headRefName "$end_head_branch"
   validate_branch baseRefName "$end_base_branch"
-  parse_pr_host "$(jq -r .url <<<"$after_json")"
+  parse_pr_host "$PR_VIEW_URL"
   end_host=$PR_HOST
-  after_pr_state=$(jq -r '.state // "OPEN"' <<<"$after_json")
-  end_mergeable=$(jq -r '.mergeable // "UNKNOWN"' <<<"$after_json")
-  end_merge_state=$(jq -r '.mergeStateStatus // "UNKNOWN"' <<<"$after_json")
+  after_pr_state=$PR_VIEW_STATE
+  end_mergeable=$PR_VIEW_MERGEABLE
+  end_merge_state=$PR_VIEW_MERGE_STATE
 
   local now head_changed=false discarded=false deadlines checks_observed resolver_attempt
   now=$(now_epoch)
-  deadlines=$(jq -c .deadlines <<<"$STATE")
-  checks_observed=$(jq -r .checks_observed <<<"$STATE")
-  resolver_attempt=$(jq -c '.resolver_attempt // null' <<<"$STATE")
+  deadlines=$prior_deadlines
+  checks_observed=$prior_checks_observed
+  resolver_attempt=$prior_resolver_attempt
   if [[ $prior_head != "$start_head" || $start_head != "$end_head" || \
     $(lowercase "$prior_head_repo") != "$(lowercase "$start_head_repo")" || \
     $prior_head_branch != "$start_head_branch" || \
@@ -1475,9 +1508,7 @@ command_snapshot() {
     $(lowercase "$start_head_repo") != "$(lowercase "$end_head_repo")" || \
     $start_head_branch != "$end_head_branch" || $start_host != "$end_host" ]]; then
     head_changed=true
-    local ci_timeout review_timeout registration_deadline
-    ci_timeout=$(jq -r '.options.ci_timeout_seconds // 1800' <<<"$STATE")
-    review_timeout=$(jq -r '.options.review_timeout_seconds // 600' <<<"$STATE")
+    local registration_deadline
     registration_deadline=$((now + REGISTRATION_GRACE_SECONDS))
     deadlines=$(jq -cn --argjson checks "$((now + ci_timeout))" \
       --argjson review "$((now + review_timeout))" --argjson registration "$registration_deadline" \
@@ -1501,12 +1532,10 @@ command_snapshot() {
   else
     [[ $mergeable == CONFLICTING || $merge_state == DIRTY ]] && conflict=true
     [[ $mergeable == UNKNOWN || $merge_state == UNKNOWN ]] && merge_pending=true
-    local fail_count cancel_count pending_count checks_deadline registration_epoch
-    fail_count=$(jq -r .fail <<<"$check_counts")
-    cancel_count=$(jq -r .cancel <<<"$check_counts")
-    pending_count=$(jq -r .pending <<<"$check_counts")
-    checks_deadline=$(jq -r .checks_epoch <<<"$deadlines")
-    registration_epoch=$(jq -r .registration_epoch <<<"$deadlines")
+    local checks_deadline registration_epoch
+    fields=$(jq -r '@sh "checks_deadline=\(.checks_epoch) registration_epoch=\(.registration_epoch)"' \
+      <<<"$deadlines")
+    eval "$fields"
     if [[ $check_total -gt 0 ]]; then
       checks_observed=true
     elif [[ $checks_observed == true ]]; then
@@ -1987,16 +2016,17 @@ read_review_thread_publication_state() {
   # shellcheck disable=SC2016
   local query='query($id:ID!){node(id:$id){... on PullRequestReviewThread{id isResolved comments(last:100){nodes{body}}}}}'
   response=$(gh_json api graphql -f query="$query" -f id="$thread_id")
-  validate_json_response "review thread publication query" "$response"
   jq -e '
     (.data.node | type == "object") and
     (.data.node.id | type == "string") and
     (.data.node.isResolved | type == "boolean") and
     (.data.node.comments.nodes | type == "array") and
     all(.data.node.comments.nodes[]; ((.body // "") | type == "string"))
-  ' >/dev/null 2>&1 <<<"$response" || \
+  ' >/dev/null 2>&1 <<<"$response" || {
+    validate_json_response "review thread publication query" "$response"
     die invalid_github_response "Review thread publication query returned an invalid nested shape." \
       "Verify GitHub review-thread permissions and retry publication."
+  }
   REVIEW_THREAD_RESOLVED=$(jq -r .data.node.isResolved <<<"$response")
   REVIEW_THREAD_MARKER_FOUND=$(jq -r --arg marker "$marker" \
     'any(.data.node.comments.nodes[]?; (.body // "") | contains($marker))' <<<"$response")
@@ -2501,6 +2531,7 @@ main() {
   local command=$1
   shift
   preflight
+  prepare_gh_error_file
   case "$command" in
     init) command_init "$@" ;;
     snapshot) command_snapshot "$@" ;;
