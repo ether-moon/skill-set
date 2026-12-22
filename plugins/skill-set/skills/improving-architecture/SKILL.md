@@ -20,16 +20,13 @@ Read `CONTEXT.md` and relevant ADRs if they exist, using them only as vocabulary
 - **Locality** — related knowledge, change, and failure are concentrated.
 - **Leverage** — multiple callers stop repeating knowledge or coordination.
 
-Read [deep-module examples](reference/deep-modules.md) when depth or seam value is unclear, and [the deletion test](reference/deletion-test.md) when evaluating a suspected pass-through. Caller or adapter counts alone do not establish value; inspect the invariant or coordination the boundary contains.
+Use the deletion test on a suspected pass-through: if removing the module removes complexity, it is shallow; if an invariant, protocol, or coordination would reappear in its callers, it earns its interface. Caller and adapter counts alone do not establish value; a boundary with one caller or one adapter can still own a safety condition.
 
-## Process
+## Evidence and Ranking
 
-1. Orient to domain terms and constraints from existing context, ADRs, tests, and package structure.
-2. Trace areas where one concept requires many files, callers repeat ordering or invariants, interfaces leak implementation knowledge, or testing requires internal coupling.
-3. Apply the deletion test to suspected pass-through modules: if deleting the module removes complexity, it is shallow; if complexity reappears across callers, it may be earning its interface.
-4. Gather path-and-line evidence for every claim. Drop speculative candidates without direct evidence.
-5. Rank candidates by combined locality gain, leverage gain, risk, and ability to complete as a bounded refactor.
-6. Return only the candidate report and stop after presenting candidates.
+Look for one concept spread across many files, callers that repeat ordering or invariants, interfaces that leak implementation knowledge, and tests that need internal coupling. Support every claim with path-and-line evidence, and drop a candidate that has none or that stays ambiguous after the deletion test.
+
+Rank by combined locality gain, leverage gain, risk, and ability to complete as a bounded refactor. Return only the candidate report and stop after presenting candidates.
 
 ## Candidate Format
 

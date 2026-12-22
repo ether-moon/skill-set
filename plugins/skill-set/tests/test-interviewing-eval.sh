@@ -9,7 +9,6 @@ source "$test_dir/test-helper.sh"
 
 skill=$plugin_dir/skills/interviewing-before-planning/SKILL.md
 grill=$plugin_dir/skills/grilling-plans/SKILL.md
-decision_tree=$plugin_dir/skills/grilling-plans/reference/decision-tree-walk.md
 command=$plugin_dir/commands/plan/grill.md
 question_case_dir=$plugin_dir/evals/interviewing-before-planning/first-question
 batch_case_dir=$plugin_dir/evals/interviewing-before-planning/independent-batch
@@ -20,7 +19,7 @@ settled_case_dir=$plugin_dir/evals/grilling-plans/settled-decisions
 grill_question_grader=$plugin_dir/evals/grilling-plans/first-decision/graders/protocol.md
 
 for required_file in \
-  "$skill" "$grill" "$decision_tree" "$command" "$grill_question_grader" \
+  "$skill" "$grill" "$command" "$grill_question_grader" \
   "$question_case_dir/case.yaml" "$question_case_dir/prompt.md" "$question_case_dir/graders/protocol.md" \
   "$batch_case_dir/case.yaml" "$batch_case_dir/prompt.md" "$batch_case_dir/graders/protocol.md" \
   "$finished_case_dir/case.yaml" "$finished_case_dir/prompt.md" "$finished_case_dir/graders/protocol.md" \
@@ -79,7 +78,7 @@ if grep -Eq 'docs/intent|[0-9]{2}%|\.git/|git-common-dir' "$skill"; then
 fi
 
 # grilling-plans inherits settled decisions and reopens them only on contradiction.
-for settled_doc in "$grill" "$decision_tree" "$command"; do
+for settled_doc in "$grill" "$command"; do
   grep -Fq 'without asking again' "$settled_doc" || fail "grilling-plans does not inherit settled decisions: $settled_doc"
   grep -Fq 'contradicts' "$settled_doc" || fail "grilling-plans lacks the contradiction exception: $settled_doc"
 done

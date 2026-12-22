@@ -29,13 +29,7 @@ A project directive or the user may require strict TDD. Apply that stricter poli
 
 ## Orient
 
-Establish evidence before editing:
-
-1. Read project directives for required commands and test policy.
-2. Detect the relevant test command from project manifests and nearby tests.
-3. Run the smallest trustworthy baseline that covers the affected behavior. Expand only for project-required checks or a concrete unresolved risk.
-4. Record pre-existing failures, slow tests, and coverage gaps separately from the requested change.
-5. Identify the user-visible behavior and the cheapest test layer that can prove it.
+Before editing, find the required commands and test policy in project directives, manifests, and nearby tests. Run the smallest trustworthy baseline that covers the affected behavior; expand only for project-required checks or a concrete unresolved risk. Record pre-existing failures, slow tests, and coverage gaps separately from the requested change.
 
 ## Red/Green/Refactor
 
@@ -46,21 +40,15 @@ For new behavior and bug fixes, run one vertical slice:
 3. **REFACTOR** — improve structure only while every relevant test remains green.
 4. Repeat for the next behavior learned from the previous slice.
 
-Do not batch speculative tests ahead of implementation. Do not count syntax, import, or fixture errors as RED. Do not weaken an assertion to obtain GREEN.
+Each slice is one test, one implementation, one cycle. Do not batch speculative tests ahead of implementation. Do not count syntax, import, or fixture errors as RED. Do not weaken an assertion to obtain GREEN.
 
-Read [TDD details](reference/tdd.md) when applying strict Red/Green/Refactor, preserving existing implementation, or diagnosing a RED/GREEN failure.
+A test that passes immediately shows that the behavior already exists or that the test is insensitive. Redirect the test, or report it as added coverage rather than a RED cycle.
 
 ## Probe
 
-Exercise the changed path as a user or caller would when it resolves a risk not already covered by the relevant checks. Choose probes appropriate to the artifact:
+Exercise the changed path as a user or caller would, through a realistic entry point, when it resolves a risk the relevant checks do not already cover. Do not repeat equivalent validation just to complete the phase.
 
-- run the CLI with valid, invalid, and boundary inputs;
-- exercise HTTP or library APIs through a realistic entry point;
-- walk UI success, error, and permission states;
-- inspect persisted state and observable side effects;
-- test boundaries, empty input, concurrency, and recovery where relevant.
-
-Keep probes within authorized environments and side effects; a test request does not authorize live data changes. When probing finds a gap, add a regression test or the artifact's alternative validation. Read [probing guidance](reference/probing.md) when selecting a probe or diagnosing repeated failures.
+Keep probes within authorized environments and side effects; a test request does not authorize live data changes. When probing finds a gap, add a regression test or the artifact's alternative validation. Keep investigation history out of production code comments.
 
 ## Guard
 
@@ -78,14 +66,7 @@ Report the baseline, new test evidence, probe evidence, full validation, and any
 
 ## Test Layer
 
-Choose the lowest layer that proves the behavior without hiding the risk:
-
-- **Unit** for isolated calculations and transformations.
-- **Integration** for persistence, wiring, protocols, and real dependency behavior.
-- **End-to-end** for critical user-visible flows.
-- **Acceptance/contract** for stable requirements and service boundaries.
-
-Coverage identifies areas to inspect; it is not a completion percentage. Use the [test design guide](reference/test-design.md) when choosing a layer, property test, or contract test.
+Choose the lowest layer that proves the behavior without hiding the risk. Test persistence and query logic against a real dependency rather than a mock, and test rendering and interaction at the layer that can observe them. Coverage identifies areas to inspect; it is not a completion percentage.
 
 ## Failure Handling
 
@@ -93,6 +74,6 @@ Coverage identifies areas to inspect; it is not a completion percentage. Use the
 - A baseline failure must be isolated from the change before implementation proceeds.
 - If a test is impractical, explain the seam or environment constraint and choose the strongest reproducible alternative validation.
 - If existing/user code predates tests, never delete it to recreate an artificial test-first history.
-- If probing repeatedly exposes the same class of gap, pause and revise the test strategy.
+- If attempts keep failing or probing repeatedly exposes the same class of gap, stop and revise the hypothesis or test strategy before the next attempt.
 
 Use the user's language for runtime reports. Keep test names, commands, paths, and repository documentation in English.

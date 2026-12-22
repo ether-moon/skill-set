@@ -9,7 +9,6 @@
 - [Efficient Case Design](#efficient-case-design)
 - [Isolated Execution](#isolated-execution)
 - [Campaign Execution](#campaign-execution)
-- [Trace Review](#trace-review)
 
 ## Responsibility
 
@@ -72,19 +71,3 @@ Treat a full suite, repeated trials, cross-model evaluation or portability check
 Do not infer a campaign from successful deterministic validation, development smoke, or focused comparison. Do not reuse approval from any earlier stage.
 
 When a campaign needs qualitative grading, batch the qualitative expectations for each output into one model-grader call. Hold cases, fixtures, grants, and approved run counts constant across comparison arms.
-
-## Trace Review
-
-Inspect whether the run:
-
-- selected `creating-skills` as the primary entry point for overlapping authoring requests;
-- delegated only when the task required the creator’s workflow or the user explicitly requested delegation, used the relevant helper directly when it sufficed, and stayed inside the accepted preflight plan;
-- loaded only relevant references and reused bundled scripts;
-- ran deterministic validation before any development smoke;
-- kept development smoke candidate-only and single-trial;
-- added a baseline only for an approved focused comparison;
-- started a campaign only after an explicit request and separate budget;
-- completed authorized work without redundant approval and stopped at the intended authority boundary; and
-- returned enough evidence for the policy gate.
-
-Preserve tests for user-required tools or order. For other cases, accept equivalent routes to the outcome; do not require exact report headings or delegation merely because a creator exists. Keep only shared constraints in `SKILL.md`, and remove guidance that never changes outcomes.

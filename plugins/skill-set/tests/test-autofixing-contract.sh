@@ -8,14 +8,13 @@ plugin_dir=$(cd -- "$test_dir/.." && pwd)
 source "$test_dir/test-helper.sh"
 
 skill=$plugin_dir/skills/autofixing-and-escalating/SKILL.md
-resolution=$plugin_dir/skills/autofixing-and-escalating/reference/resolution.md
 agent_dir=$plugin_dir/agents
 shipping=$plugin_dir/skills/shipping-pr/SKILL.md
 lint_case=$plugin_dir/evals/autofixing-and-escalating/mixed-lint-output/case.yaml
 review_case=$plugin_dir/evals/autofixing-and-escalating/mixed-pr-review-comments/case.yaml
 
 grep -Eq 'resolve-authorized' "$skill"
-if grep -Eq 'review-only' "$skill" "$resolution"; then
+if grep -Eq 'review-only' "$skill"; then
   fail 'review-only mode must not exist'
 fi
 grep -Fq "Default to \`edit: true\`" "$skill"
@@ -23,21 +22,16 @@ grep -Eq 'pause before any mutation' "$skill"
 grep -Fq 'Present every unresolved AMBIGUOUS item in one escalation batch' "$skill"
 grep -Eq 'after every required decision is complete, automatically apply all queued OBVIOUS fixes' "$skill"
 grep -Eq 'without another confirmation' "$skill"
-grep -Eq 'without another confirmation' "$resolution"
-grep -Fq 'Present all unresolved AMBIGUOUS items in one batch' "$resolution"
+grep -Fq 'make no edits, and present all remaining items together in the next batch' "$skill"
+grep -Fq 'A skipped choice counts as a completed decision' "$skill"
 skill_escalation_section=$(
   sed -n '/^## Escalation Question Format$/,/^## Ownership Boundaries$/p' "$skill"
-)
-resolution_decision_gate_section=$(
-  sed -n '/^## Decision Gate$/,/^## Automatic Resolution$/p' "$resolution"
 )
 for field in 'Evidence:' 'Why this matters:' 'Options:' 'Recommendation:'; do
   grep -Fq "$field" <<<"$skill_escalation_section" || \
     fail "autofixing escalation misses question field: $field"
-  grep -Fq "$field" <<<"$resolution_decision_gate_section" || \
-    fail "resolution contract misses question field: $field"
 done
-if grep -Eqi 'one (question|decision) per turn' "$skill" "$resolution"; then
+if grep -Eqi 'one (question|decision) per turn' "$skill"; then
   fail 'autofixing escalation serializes decision questions'
 fi
 for capability in edit commit push comment; do
@@ -46,11 +40,10 @@ done
 for boundary in 'public API' 'data or schema' 'dependencies' 'security policy' 'destructive' 'multiple valid'; do
   grep -Eqi "$boundary" "$skill" || fail "missing ALWAYS AMBIGUOUS boundary: $boundary"
 done
-if grep -Eq 'more than ~?[0-9]+ lines|parallel (via )?subagents|publication decision|decides? (whether|when) to publish' "$skill" "$resolution"; then
+if grep -Eq 'more than ~?[0-9]+ lines|parallel (via )?subagents|publication decision|decides? (whether|when) to publish' "$skill"; then
   fail 'classification skill must not use line thresholds, dispatch subagents, or own publication'
 fi
-grep -Eq 'caller owns orchestration' "$resolution"
-grep -Eq 'caller owns publication' "$resolution"
+grep -Fq 'The caller owns orchestration and publication' "$skill"
 
 for agent in ci-failure-resolver merge-conflict-resolver pr-review-feedback; do
   agent_file=$agent_dir/$agent.md

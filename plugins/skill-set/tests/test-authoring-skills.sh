@@ -14,8 +14,7 @@ eval_budget_planner=$creating_dir/scripts/plan_eval_budget.py
 context_policy=$creating_dir/reference/context.md
 evaluation_policy=$creating_dir/reference/evaluation.md
 testing_policy=$creating_dir/reference/testing.md
-checklist_policy=$creating_dir/reference/checklist.md
-troubleshooting_policy=$creating_dir/reference/troubleshooting.md
+structure_policy=$creating_dir/reference/structure.md
 prose=$prose_dir/SKILL.md
 
 assert_executable "$eval_budget_planner"
@@ -118,8 +117,7 @@ grep -Eqi 'grade outcomes.*not paths|outcomes.*rather than paths' "$evaluation_p
   fail 'creating-skills must grade outcomes rather than incidental paths'
 grep -Eqi 'model grader.*qualit|qualit.*model grader' "$evaluation_policy"
 if grep -Eriq '\b(Codex|Claude|Kimi)\b' \
-  "$creating" "$context_policy" "$evaluation_policy" "$testing_policy" "$checklist_policy" \
-  "$troubleshooting_policy" "$eval_budget_planner"; then
+  "$creating" "$context_policy" "$evaluation_policy" "$testing_policy" "$eval_budget_planner"; then
   fail 'creating-skills policies must use product-neutral terms'
 fi
 grep -Eqi '(reducing|comparing).*context.*\(reference/context\.md\)' "$creating" || \
@@ -165,18 +163,18 @@ for stage in 'deterministic validation' 'development smoke' 'focused comparison'
     fail "creating-skills misses evaluation stage: $stage"
 done
 grep -Eqi 'development smoke.*candidate-only|candidate-only.*development smoke' \
-  "$creating" "$evaluation_policy" "$checklist_policy" || \
+  "$creating" "$evaluation_policy" || \
   fail 'development smoke must be candidate-only'
 grep -Eqi 'development smoke.*(one trial|single-trial)|(one trial|single-trial).*development smoke' \
-  "$creating" "$evaluation_policy" "$checklist_policy" || \
+  "$creating" "$evaluation_policy" || \
   fail 'development smoke must use one trial'
 grep -Eqi 'focused comparison.*(separate|fresh).*(purpose|budget)|(purpose|budget).*(separate|fresh).*focused comparison' \
-  "$creating" "$evaluation_policy" "$checklist_policy" || \
+  "$creating" "$evaluation_policy" || \
   fail 'focused comparisons require a separate purpose and budget'
 grep -Eqi 'campaign.*(full suite|repeated trials|cross-model)' "$creating" "$evaluation_policy" || \
   fail 'campaign policy must own expanded evaluation scope'
 grep -Eqi 'do not.*(advance|expand).*automatically|no stage expanded automatically' \
-  "$creating" "$evaluation_policy" "$checklist_policy" || \
+  "$creating" "$evaluation_policy" || \
   fail 'evaluation stages must not expand automatically'
 grep -Eqi 'approval is scoped to one evaluation stage.*does not carry over to another stage or an expanded plan' \
   "$evaluation_policy" || \
@@ -195,8 +193,7 @@ grep -Eqi 'standing allowance' "$creating" || \
 grep -Fq 'projected tokens = total calls × estimated tokens per call' "$evaluation_policy"
 grep -Eqi '4 total calls.*100,000 projected tokens|4 calls.*100,000 projected tokens' \
   "$creating" "$evaluation_policy"
-grep -Eqi 'max-total-tokens.*not a runtime hard cap' "$creating" "$evaluation_policy" \
-  "$troubleshooting_policy"
+grep -Eqi 'max-total-tokens.*not a runtime hard cap' "$creating" "$evaluation_policy"
 grep -Eqi 'each agent the project targets whose CLI is already installed' "$evaluation_policy" || \
   fail 'development smoke must cover installed target agents'
 grep -Eqi "every agent's calls toward the same limits" "$evaluation_policy" || \
@@ -215,8 +212,7 @@ for efficient_rule in 'one regression risk' 'full policy' 'file existence' 'merg
     fail "creating-skills misses token-efficient case rule: $efficient_rule"
 done
 if grep -Eriq 'at least three|blanket.*three|rerun the (full )?suite automatically|then rerun the suite' \
-  "$creating" "$evaluation_policy" "$testing_policy" "$checklist_policy" \
-  "$troubleshooting_policy"; then
+  "$creating" "$evaluation_policy" "$testing_policy" "$structure_policy"; then
   fail 'creating-skills retains blanket repeated-trial or automatic full-suite guidance'
 fi
 
@@ -270,11 +266,11 @@ grep -Eqi 'English-language positive and negative.*eval|positive and negative.*e
   fail 'creator-present eval must require English positive and negative eval files'
 
 for runtime_output in conversations reports summaries errors warnings 'status updates' prompts 'generated PR comments'; do
-  grep -Eqi "$runtime_output" "$creating_dir/reference/checklist.md" || \
-    fail "creating-skills language checklist misses runtime output: $runtime_output"
+  grep -Eqi "$runtime_output" "$structure_policy" || \
+    fail "creating-skills language policy misses runtime output: $runtime_output"
 done
-grep -Eqi 'detected user language' "$creating_dir/reference/checklist.md" || \
-  fail 'creating-skills language checklist must use the detected user language'
+grep -Eqi 'detected user language' "$structure_policy" || \
+  fail 'creating-skills language policy must use the detected user language'
 
 validator_root=$(mktemp -d "${TMPDIR:-/tmp}/skill-set-authoring-validator.XXXXXX")
 trap 'rm -rf -- "$validator_root"' EXIT
