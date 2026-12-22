@@ -25,7 +25,7 @@ An unsplit message has three parts in this order.
 
 Write in the markup the available send capability accepts. Keep the whole detail inside the quote: a blank line or a code block can end a quote early, so check every line.
 
-Follow the language and register of the thread, and the user's own register in the lead. When the message is Korean, read [the Korean examples](reference/examples.md) for the register and the detail structures. If `writing-korean-clearly` also applies, it shapes grammar and clarity; this skill's register and message form govern where the two differ.
+Follow the language and register of the thread, and the user's own register in the lead. When the message is Korean, read [the Korean examples](reference/examples.md) for the register and the detail structures.
 
 ### Mentions
 

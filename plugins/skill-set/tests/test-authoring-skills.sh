@@ -8,14 +8,12 @@ plugin_dir=$(cd -- "$test_dir/.." && pwd)
 source "$test_dir/test-helper.sh"
 
 creating_dir=$plugin_dir/skills/creating-skills
-prose_dir=$plugin_dir/skills/writing-clear-prose
 creating=$creating_dir/SKILL.md
 eval_budget_planner=$creating_dir/scripts/plan_eval_budget.py
 context_policy=$creating_dir/reference/context.md
 evaluation_policy=$creating_dir/reference/evaluation.md
 testing_policy=$creating_dir/reference/testing.md
 structure_policy=$creating_dir/reference/structure.md
-prose=$prose_dir/SKILL.md
 
 assert_executable "$eval_budget_planner"
 allowed_plan=$(
@@ -87,13 +85,6 @@ for invalid_plan in \
     assert_equals '2' "$?" "invalid argument exit code: $invalid_plan"
   fi
 done
-
-if grep -Erqi 'writing-clear-prose|writing clear prose' "$creating_dir" "$plugin_dir/evals/creating-skills" 2>/dev/null; then
-  fail 'creating-skills must be independent from writing-clear-prose'
-fi
-if grep -Erqi 'creating-skills|creating skills' "$prose_dir" "$plugin_dir/evals/writing-clear-prose" 2>/dev/null; then
-  fail 'writing-clear-prose must be independent from creating-skills'
-fi
 
 for lifecycle_term in 'use cases' triggers structure scripts evaluation benchmark iteration; do
   grep -Eqi "$lifecycle_term" "$creating" || fail "creating-skills misses lifecycle term: $lifecycle_term"
@@ -216,16 +207,7 @@ if grep -Eriq 'at least three|blanket.*three|rerun the (full )?suite automatical
   fail 'creating-skills retains blanket repeated-trial or automatic full-suite guidance'
 fi
 
-for near_miss in 'skill authoring' 'commit and PR messages' 'code comments' 'creative writing' 'everyday conversation'; do
-  grep -Eqi "$near_miss" "$prose" || fail "prose misses negative trigger: $near_miss"
-done
-for criterion in clarity structure specificity concision 'facts and requirements'; do
-  grep -Eqi "$criterion" "$prose" || fail "prose misses rubric criterion: $criterion"
-done
-grep -Eqi 'hard fail.*(invented|unsupported).*(number|claim)|(invented|unsupported).*(number|claim).*hard fail' "$prose"
-grep -Eqi 'hard fail.*technical meaning|technical meaning.*hard fail' "$prose"
 assert_equals '6' "$(find "$plugin_dir/evals/creating-skills" -type f -name case.yaml -exec grep -El '^  - functional$' {} + | wc -l | tr -d ' ')" 'creating-skills functional eval count'
-assert_equals '3' "$(find "$plugin_dir/evals/writing-clear-prose" -type f -name case.yaml -exec grep -El '^  - functional$' {} + | wc -l | tr -d ' ')" 'writing-clear-prose functional eval count'
 
 for case_dir in \
   "$plugin_dir/evals/creating-skills/new-with-creator" \

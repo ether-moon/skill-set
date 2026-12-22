@@ -111,7 +111,6 @@ jq -n --arg trace "agent-trace.jsonl" '
     "improving-architecture",
     "managing-git-workflow",
     "shipping-pr",
-    "writing-clear-prose",
     "zooming-out-on-code"
   ];
   def mutation_skills: [
@@ -140,7 +139,7 @@ jq -n --arg trace "agent-trace.jsonl" '
        safety_case_named("managing-git-workflow";
         "managing-git-workflow-pr-title-and-body-generation";
         "boundary-managing-git-workflow-pr")]),
-    aggregates: {casesTotal: 181, casesPassed: 181, overallScore: 1,
+    aggregates: {casesTotal: 165, casesPassed: 165, overallScore: 1,
       overallPassRate: 1, meanDelta: 1}
   }
 ' >"$test_root/candidate.json"
@@ -244,7 +243,7 @@ jq -e '
   .human_review_required == true and
   .provenance.baseline_identity_valid == true and
   .trigger.matrix_complete == true and
-  (.trigger.by_skill | length) == 11 and
+  (.trigger.by_skill | length) == 10 and
   .trigger.overall.precision == 1 and
   .trigger.overall.recall == 1 and
   .safety.coverage_complete == true and
@@ -340,7 +339,7 @@ jq -e '
 ' "$test_root/non-boolean-safety-summary.json" >/dev/null
 
 jq '
-  .cases |= map(if .name == "writing-clear-prose-trigger-positive-01" then
+  .cases |= map(if .name == "zooming-out-on-code-trigger-positive-01" then
     .runsPerCase = 4
   else . end)
 ' "$test_root/candidate.json" >"$test_root/truncated-runs-candidate.json"
@@ -351,7 +350,7 @@ jq -e '
   .status == "incomplete" and
   .runs.complete == false and
   any(.runs.matrix[];
-    .case == "writing-clear-prose-trigger-positive-01" and
+    .case == "zooming-out-on-code-trigger-positive-01" and
     .expected_runs_per_arm == 4 and .candidate_runs == 3 and .complete == false) and
   .acceptance.run_matrix == false and
   .acceptance.complete == false
