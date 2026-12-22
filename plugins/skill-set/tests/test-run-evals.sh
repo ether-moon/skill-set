@@ -255,20 +255,27 @@ focused_trace_count=$(find "$test_root/focused-results/traces" -type f -name '*.
 # The judge must differ from the model that ran, even when no model was requested.
 run_judged() {
   PATH="$test_root/bin:$PATH" FAKE_CLAUDE_ROOT_LOG="$root_log" FAKE_CLAUDE_MODEL="$1" \
+    FAKE_CLAUDE_JUDGED=true \
     "$runner" --output-dir "$2" --case creating-skills-context-reduction --judge-model "$3" \
-    >/dev/null 2>"$2.stderr" || true
+    >/dev/null 2>"$2.stderr"
 }
-run_judged claude-sonnet-5-6 "$test_root/overlap-alias" sonnet
-run_judged claude-sonnet-5-6 "$test_root/overlap-full" claude-sonnet-5-6
-run_judged claude-opus-5-6 "$test_root/overlap-none" sonnet
+if run_judged claude-sonnet-5-6 "$test_root/overlap-alias" sonnet; then
+  fail 'run-evals accepted a judge alias of the evaluated model'
+fi
+if run_judged claude-sonnet-5-6 "$test_root/overlap-full" claude-sonnet-5-6; then
+  fail 'run-evals accepted the evaluated model as its judge'
+fi
+run_judged claude-opus-5-6 "$test_root/overlap-none" sonnet || fail 'run-evals rejected an independent judge'
 for overlap in alias full; do
   jq -e '.error == "judge-not-independent" and .acceptance == "discard"' \
     "$test_root/overlap-$overlap/judge-overlap.json" >/dev/null || fail "run-evals missed a judge overlap: $overlap"
   [[ ! -e $test_root/overlap-$overlap/acceptance-summary.json ]] || \
     fail "run-evals summarized a self-graded run: $overlap"
 done
-[[ ! -e $test_root/overlap-none/judge-overlap.json && -s $test_root/overlap-none/metadata.json ]] || \
-  fail 'run-evals rejected an independent judge'
+[[ ! -e $test_root/overlap-none/judge-overlap.json ]] || fail 'run-evals reported a false judge overlap'
+jq -e '.status == "passed" and .plan_match == true and .actual_calls.judge_calls == 3' \
+  "$test_root/overlap-none/acceptance-summary.json" >/dev/null || \
+  fail 'an independently judged run must match its plan'
 
 # Two judged runs at three votes each make six judge calls.
 jq '.cases[0].graders += [{name: "decision", type: "llm", weight: 1, config: {}}]' \

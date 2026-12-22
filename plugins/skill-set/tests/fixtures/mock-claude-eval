@@ -90,6 +90,7 @@ jq -n \
   --arg ablation "$ablation" \
   --arg case_name "$case_name" \
   --argjson runs "$runs" \
+  --argjson judged "${FAKE_CLAUDE_JUDGED:-false}" \
   --args '
   ($ARGS.positional[0:$runs]) as $with_traces |
   ($ARGS.positional[$runs:]) as $without_traces |
@@ -109,7 +110,8 @@ jq -n \
       name:$case_name, dir:$case_name, source:"case_yaml",
       promptMarkdown:"prompt", runsPerCase:$runs, timeoutSeconds:60, maxTurns:2,
       graders:[{name:"sample-tool",type:"tool_used",weight:1,
-        config:{tool:"Skill",min:1}}],
+        config:{tool:"Skill",min:1}}] +
+        (if $judged then [{name:"decision",type:"llm",weight:1,config:{}}] else [] end),
       arms:(if $ablation == "with-without" then
         {with:($with_traces | map(run(.))),without:($without_traces | map(run(.)))}
       else {with:($with_traces | map(run(.)))} end),
